@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.1 · Unreleased
+## [2.1.1](https://github.com/nousername451445/cinelink/releases/tag/v2.1.1) · 2026-12-15 (UTC)
 
 * The lobby and settings show creator credit for Ashirwad Upadhyay. A plain-text guide explains the product, technical decisions, test results and limitations.
 

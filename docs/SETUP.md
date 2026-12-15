@@ -2,6 +2,16 @@
 
 Only the person with the movie sets up the host. Their computer needs free space for a prepared copy of the film and should remain awake for the screening. A typical 8 Mbps, two-hour movie uses about 7.2 GB before extra audio and temporary space.
 
+## Verify a Windows download
+
+Download your installer or ZIP and the checksum file from the [same release](https://github.com/nousername451445/cinelink/releases/latest). For the 2.1.1 x64 installer, open PowerShell in your download folder and run the following. Substitute your filename for another package.
+
+```powershell
+Get-FileHash -Algorithm SHA256 .\Cinelink-Setup-2.1.1-x64.exe
+```
+
+Compare all 64 characters with the entry for that filename, ignoring capitalization. If the values differ, stop and discard the download. The checksum detects a mismatch with the published file. It cannot establish publisher identity. The 2.1.1 Windows builds have no Authenticode signature.
+
 ## Windows
 
 1. Choose x64 for most PCs or ARM64 for Windows 11 on Arm. Run the installer, or extract the portable ZIP and double-click **Cinelink.exe**. The installer adds desktop and Start menu shortcuts for your Windows account.

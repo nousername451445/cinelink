@@ -5,7 +5,7 @@ A complete guide to hosting, using and understanding the screening room
 Project creator    Ashirwad Upadhyay
 GitHub profile     https://github.com/nousername451445
 Project location   https://github.com/nousername451445/cinelink
-Edition            2.1.1 preview, December 2026
+Edition            2.1.1, released 15 December 2026 (UTC)
 License            MIT. See LICENSE and THIRD_PARTY_NOTICES.txt.
 
 How to use this document
@@ -127,6 +127,11 @@ your microphone.
 
 3.1 Windows desktop
 -------------------
+
+Download the host application from
+https://github.com/nousername451445/cinelink/releases/latest
+Windows builds are unsigned. Compare the SHA-256 checksum with the
+matching release manifest. See docs/SETUP.md for instructions.
 
 Choose x64 for a conventional Intel or AMD Windows PC. Windows 11 on Arm
 uses the ARM64 application. The optional managed media and Cloudflare
@@ -1313,7 +1318,7 @@ that the current tab reconnects.
 
 18.3 Recorded measurements
 
-A Windows x64 preview run used headless Edge, local HTTPS for the guest,
+A local Windows x64 test used headless Edge, local HTTPS for the guest,
 a 48-second 320 by 180 synthetic clip and a guest network profile with
 90 ms latency, 16 Mbps download and 4 Mbps upload. The largest sampled
 difference across twelve position comparisons was 16 ms. In a short
@@ -1339,7 +1344,7 @@ Those sessions helped identify the need to evaluate movie delivery and
 call quality separately. The black-camera symptom alone cannot identify
 a carrier, browser or codec as the cause. These observations came from
 earlier field testing and are distinct from a formal retest of this
-preview on the same devices.
+release on the same devices.
 
 A useful future test record includes the release, operating systems,
 browsers, number of viewers, movie codec, resolution, average bitrate,
@@ -1457,10 +1462,14 @@ product name and interface. MIT does not require prominent creator credit
 inside every derivative's interface. It also includes warranty and
 liability terms. Read the actual LICENSE for the complete terms.
 
-The word preview describes the release stage. It has no effect on the
-license. Public source can be reviewed while the team continues testing
-platforms, device combinations and installer behavior. A source push
-and a published release are distinct events.
+Cinelink 2.1.1 is available at
+https://github.com/nousername451445/cinelink/releases/tag/v2.1.1
+
+The release workflow passed its automated checks and Windows x64 installer
+test. The published Windows ARM64 installer also passed a separate test
+on a hosted Windows 11 Arm machine. The server returned the host page.
+Physical device playback and a full-length remote screening still need
+field tests. See docs/VERIFICATION.md for evidence and coverage limits.
 
 For a future portfolio, preserve the public repository URL, a dated
 snapshot, release checksums, the screenshots and the verification record.

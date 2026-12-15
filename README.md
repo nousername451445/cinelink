@@ -1,5 +1,11 @@
 # Cinelink
 
+[![Download Cinelink 2.1.1 for Windows x64](docs/download.svg)](https://github.com/nousername451445/cinelink/releases/download/v2.1.1/Cinelink-Setup-2.1.1-x64.exe)
+
+[Portable Windows x64](https://github.com/nousername451445/cinelink/releases/download/v2.1.1/Cinelink-Portable-2.1.1-x64.zip) · [Windows ARM64, macOS, Linux and latest release](https://github.com/nousername451445/cinelink/releases/latest) · [SHA-256 checksums](https://github.com/nousername451445/cinelink/releases/download/v2.1.1/Cinelink-2.1.1-SHA256.txt)
+
+Only the host needs a download. Guests open an invite in their browser. Windows builds are unsigned and may trigger an unknown-publisher warning. [Check your download](docs/SETUP.md#verify-a-windows-download).
+
 Created by **[Ashirwad Upadhyay](https://github.com/nousername451445)** · [Complete project guide](docs/Cinelink-Guide.txt) · [Changelog](CHANGELOG.md)
 
 Watch a local movie together in up to five browsers. Everyone shares the same timeline and chooses their own audio, subtitles and volume. One person can listen in Hindi while another watches with English captions. Chat and video calls stay inside the player, including in fullscreen.
