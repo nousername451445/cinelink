@@ -1,0 +1,1540 @@
+CINELINK
+A complete guide to hosting, using and understanding the screening room
+======================================================================
+
+Project creator    Ashirwad Upadhyay
+GitHub profile     https://github.com/nousername451445
+Project location   https://github.com/nousername451445/cinelink
+Edition            2.1.1 preview, December 2026
+License            MIT. See LICENSE and THIRD_PARTY_NOTICES.txt.
+
+How to use this document
+------------------------
+
+For your first screening, read sections 1 through 5. To find out why a
+movie can work perfectly while the camera goes black, see sections 11
+and 16. For a developer walkthrough, start at section 6. For a portfolio
+demonstration or interview, use sections 18 through 20. The section
+numbers are searchable in any plain-text editor.
+
+  1   The problem and the idea
+  2   What each person needs
+  3   Host setup and the first screening
+  4   Joining, watching and using the controls
+  5   Five seats, moderation and ending a session
+  6   The system in one picture
+  7   What happens to a movie on the host
+  8   HLS packaging and independent languages
+  9   The shared clock and playback decisions
+ 10   Buffering, disconnections and duplicate tabs
+ 11   How voice and video calling work
+ 12   Chat and the lifetime of data
+ 13   Invitations, privacy and access control
+ 14   Network choices and configuration reference
+ 15   Capacity planning and performance
+ 16   Troubleshooting by symptom
+ 17   Developer setup and source tour
+ 18   Tests, evidence and limits
+ 19   A practical demonstration and interview questions
+ 20   Ownership, license and long-term project history
+ 21   Glossary and further reading
+
+
+1. THE PROBLEM AND THE IDEA
+===========================
+
+Imagine two friends in different cities. One has a movie on a laptop and
+prefers English dialogue with English captions. The other is watching on a
+phone and prefers Hindi with captions off. They want to pause for a break,
+skip a scene, laugh together on a call and return to the same moment.
+
+A screen share would send the sound and picture the host has selected.
+Cinelink takes a different approach. It prepares the picture, soundtracks
+and supported caption tracks as separate resources. The browsers agree on
+which instant of the movie to show. Each browser chooses how to present it.
+
+If one viewer changes from English to Hindi at 23 minutes, the other
+viewer keeps hearing English. If either clicks Pause, the room pauses.
+That distinction between shared decisions and personal preferences
+explains most of the architecture.
+
+Cinelink is a self-hosted web application. The host runs a program on a
+computer. That program contains the website and manages a temporary
+screening room. Guests follow a private link in their browser. A guest
+does not need a Cinelink account, a copy of the original file or a local
+installation of FFmpeg.
+
+Ashirwad Upadhyay defined the project goals and viewing experience,
+directed development and tested the product with real devices and remote
+viewers. AI coding assistants helped implement the software, troubleshoot
+it, prepare automated tests and write documentation. The project also
+uses open-source libraries and external media tools. Their notices are
+included with the project.
+
+The application expects a movie the host can already open locally. It
+does not search for films, remove DRM or supply a catalogue. Use material
+you have permission to share. The software license applies to Cinelink,
+not to the movies, recordings or subtitles a host chooses.
+
+
+2. WHAT EACH PERSON NEEDS
+==========================
+
+Host
+----
+
+A host needs a Windows, macOS or Linux computer that can stay awake for
+the screening, a local media file, space for temporary output, and a
+working upload connection. A plugged-in laptop on stable Wi-Fi or Ethernet
+is a good starting point. Disconnecting the movie drive during preparation
+can interrupt the job.
+
+The Go executable contains the website. The host also uses FFprobe to
+inspect the movie and FFmpeg to prepare it. Internet sharing normally uses
+a separate tunnel agent. Keeping these programs separate lets the owner
+supply appropriate builds for their platform.
+
+Guests
+------
+
+Use a current browser capable of decoding H.264 and AAC. The intended
+desktop browsers include Chrome, Edge, Firefox and Safari. On phones and
+tablets the browser, operating system and hardware can all affect autoplay,
+fullscreen, volume, camera access and background behavior.
+
+A Chromebook can participate through Chrome. Hosting on a Chromebook
+requires a suitable environment for the host executable, local tools and
+movie access. Check support on the actual device. There is no dedicated
+Android or iOS host application in this version.
+
+Room capacity
+-------------
+
+The room has one owner seat and up to four guest seats. Each browser
+profile normally occupies one seat. Closing a tab reserves that seat for
+a future reconnect. Two tabs in the same profile can share a session
+cookie, so use separate browser profiles when demonstrating two viewers
+on one computer. The host can remove an unused seat under People.
+
+The movie, call and chat have different requirements. Guests can watch
+and chat without enabling their camera or microphone. A headset helps
+prevent the movie soundtrack from reaching the other callers through
+your microphone.
+
+
+3. HOST SETUP AND THE FIRST SCREENING
+=====================================
+
+3.1 Windows desktop
+-------------------
+
+Choose x64 for a conventional Intel or AMD Windows PC. Windows 11 on Arm
+uses the ARM64 application. The optional managed media and Cloudflare
+tools in this edition are x64 builds and rely on emulation on Arm.
+
+An installer adds application shortcuts for the current Windows account.
+A portable ZIP can be extracted into its own folder. Open Cinelink.exe
+from that folder. An archive preview inside File Explorer is a poor place
+to run a program that needs accompanying documentation and tools.
+
+At startup the Windows launcher checks for usable tools on PATH and
+then checks previously installed copies in the user's application data.
+When a tool is missing, the launcher can ask permission to download it.
+The prompt identifies the packages and size. Allow approximately 500 MB
+for setup and separate space for the prepared movie.
+
+The pinned Windows packages in this edition are FFmpeg 9.1 essentials
+with FFprobe, and cloudflared 2026.12.0. The host verifies the expected
+package size and SHA-256 digest and checks the selected executable files
+before making a downloaded bundle available. The private tool folder is
+
+    %LOCALAPPDATA%\Cinelink\tools
+
+The application adjusts its own tool search path. A working executable
+already on the system PATH comes from the user's system installation.
+Managed download verification does not establish the provenance of every
+program installed by the user.
+
+If FFmpeg or FFprobe is missing, setup needs those tools before it can
+prepare a movie. If only cloudflared is missing, local viewing can proceed
+without that download. A future launch can retry the optional setup.
+
+The Windows desktop app normally picks available loopback ports and opens
+the host page in the default browser. If the tab is closed, reopen the
+running room from the tray icon. A second desktop launch signals the
+existing instance. Use the Host panel to change movies in that instance.
+
+Closing a tab leaves the Windows server running. Right-click the Cinelink
+tray icon and choose Exit Cinelink when the screening is over. Exit before
+installing an update. Removing the installed app can also remove managed
+tools used by a portable copy.
+
+3.2 macOS, Linux and command-line use
+-------------------------------------
+
+Install FFmpeg, FFprobe and, for default sharing, cloudflared. Choose an
+executable matching your CPU. On macOS, Apple silicon uses arm64 and
+Intel uses amd64. On Linux, x86_64 corresponds to amd64 and aarch64 to
+arm64. Open a terminal in the extracted directory.
+
+    ./cinelink --library "/path/to/Movies"
+
+To open one specific movie directly, put the path after any flags.
+
+    ./cinelink "/path/to/Movies/Example.mkv"
+
+A compatible command-line movie starts preparation automatically.
+The owner still needs to approve video conversion when required. For a
+local-only rehearsal with no managed tunnel, use
+
+    ./cinelink --tunnel none --library "/path/to/Movies"
+
+A scripted Windows run can use
+
+    .\Cinelink.exe --open=false --tunnel none --library "D:\Movies"
+
+With --open=false on Windows, supply the tools on PATH. A GUI build may
+have no visible console. Unless overridden, the command-line host address
+is http://127.0.0.1:7890 and the guest listener uses port 7891. The
+desktop launcher's automatically assigned addresses can differ.
+
+3.3 Start the screening
+-----------------------
+
+1. Enter a display name in the owner lobby. Your display name identifies
+   you in chat and People. The permanent creator credit is independent of
+   the person hosting today's room.
+
+2. Choose a movie. The Windows picker can open a file on a connected
+   drive. The web library lists movie files within configured folders.
+   The browser sends a selection to the host program. The original movie
+   does not need to be uploaded to a central storage service first.
+
+3. Review the selected file, duration, resolution, audio languages and
+   available caption tracks. Generic labels such as "und" mean the file
+   lacks a useful language tag. A track may still be playable.
+
+4. If the picture is compatible, start preparation. Otherwise review the
+   encoder and conversion warning. Consent applies to the current movie.
+   Choosing another movie resets the conversion checkbox.
+
+5. Wait for preparation to finish. The owner can share an invitation
+   while preparation runs. Guests see a lobby with progress. Early time
+   estimates can change as the job encounters more difficult scenes.
+
+6. Choose Start sharing. When the route is available, use Copy invite.
+   Send the entire link privately. A local address beginning with
+   127.0.0.1 only reaches the device opening it.
+
+7. Check People for the intended viewers. Each person can choose their
+   own audio and subtitles. Ask everyone to enter the screening before
+   starting if you want a coordinated opening.
+
+8. Start playback. A short wait allows the participants to buffer the
+   same position. The room schedules the start after everyone is ready.
+
+
+4. JOINING, WATCHING AND USING THE CONTROLS
+===========================================
+
+Open the complete invitation in a regular browser. Enter a name and the
+room passphrase if the owner enabled one. Click Enter screening room. This
+gesture helps the browser permit sound. Some devices may still require
+another tap on Play before audible playback begins.
+
+The host may still be selecting a file, preparing the film or waiting for
+another person. A successful join means you have a seat. Playback becomes
+available when the host has finished the whole movie package.
+
+What affects everyone
+---------------------
+
+Play, pause, moving the timeline and skipping ten seconds are shared.
+Dragging previews the target. Releasing the slider submits one seek.
+This avoids sending a stream of conflicting seeks as the finger moves.
+A seek while paused finishes paused. A seek during playback normally
+resumes after a fresh readiness check.
+
+What affects only you
+---------------------
+
+Audio language, subtitle selection, movie volume, call volume, microphone,
+camera, audio-only preference, fullscreen and panel visibility are local.
+The call volume slider changes incoming voices together. The movie mute
+button silences the soundtrack. Use the microphone control to stop sending
+your own voice.
+
+The player stores language choices in browser local storage under the
+keys cinelink.audio and cinelink.subtitles. A later movie with a matching
+language can reuse the choice. When more than one track has the same
+language, the first match can win. Local storage belongs to a browser
+origin. A new tunnel hostname or a different local port may have its own
+preferences.
+
+Desktop keyboard controls
+-------------------------
+
+    Space          Play or pause
+    Left arrow     Move back ten seconds
+    Right arrow    Move forward ten seconds
+    F              Toggle fullscreen
+    M              Mute or unmute the movie
+    C              Toggle chat
+    Escape         Dismiss a panel or leave fallback fullscreen
+
+The shortcuts avoid ordinary text entry and selection fields. Space on a
+focused button activates the button according to normal keyboard behavior.
+
+Touch and fullscreen
+--------------------
+
+On a small screen, tap the picture to wake controls. Double-tap the left
+or right third to skip ten seconds in that direction. The two taps need
+to be close together. Controls normally fade after three seconds of
+playback. They remain available during a pause, seek or open panel.
+
+Fullscreen targets the screening container so chat and the call overlay
+can remain accessible. When the browser refuses native fullscreen, the
+application can expand the container with CSS. Browser bars and rotation
+remain subject to the phone's operating system. Rotate manually if needed.
+
+The call window can dock to a top corner. Drag its name bar to choose a
+side. On suitable desktop layouts the resize handle adjusts width.
+Collapse it when you want more of the picture visible. Collapsing a tile
+only changes the view. Use Leave call to end local capture.
+
+
+5. FIVE SEATS, MODERATION AND ENDING A SESSION
+==============================================
+
+The owner runs the server. That role controls the movie, preparation,
+sharing, invitations and the assignment of co-hosts. Every participating
+viewer can control the shared timeline.
+
+Open the gear and expand People. The total includes reserved offline
+seats. A person who has joined a call can be identified separately from
+a viewer who is only watching the movie.
+
+The owner can promote a guest to co-host, revoke that status or remove
+a guest. A co-host can remove an ordinary guest. They cannot remove the
+owner, remove another co-host or grant administrative access. Being a
+co-host does not give access to the owner's file browser.
+
+Choose the narrowest action that matches your intention.
+
+    Remove one person
+        Cancels that guest's access and changes the invitation for new
+        joins. Existing authorized viewers keep their sessions. The
+        remaining chat is still available to members of this room.
+
+    New invite
+        Ends all guest sessions, clears room chat and creates a new key.
+        Send the replacement invite to everyone you want to admit again.
+
+    Stop sharing
+        Stops the managed route and resets guest access and chat in this
+        preview. With your own reverse proxy, you also control whether the
+        external proxy itself continues serving the public lobby.
+
+    Choose a different movie
+        Stops the old preparation, removes its temporary package, closes
+        the old sharing session and resets the timeline. Review the new
+        tracks and share a fresh invitation when ready.
+
+    Exit the program
+        Ends the server and its managed processes. Use the Windows tray
+        menu or Ctrl+C in a terminal. Closing a browser tab alone may
+        leave the server and its temporary package active.
+
+A temporary connection outage is handled separately from a deliberate
+stop. The application tries to preserve the current room during recovery.
+If the tunnel address changes, distribute the new link. A new hostname
+can require a fresh join and leave an old seat reserved.
+
+
+6. THE SYSTEM IN ONE PICTURE
+=============================
+
+    Host computer
+    +---------------------------------------------------------------+
+    | Host browser  <---->  Local owner HTTP listener                |
+    |                                 |                             |
+    |                        Go application                         |
+    |                   /         |          \                      |
+    |              Room state   Media jobs   Guest HTTP listener    |
+    |                 |           |                |                |
+    |           Chat in RAM   FFprobe/FFmpeg   Tunnel agent         |
+    |                             |                |                |
+    |                       Temporary HLS          |                |
+    +----------------------------------------------|----------------+
+                                                   |
+                                           Public HTTPS route
+                                                   |
+                                            Guest browsers
+
+    Callers <---------- WebRTC peer links or TURN ----------> Callers
+
+There are three kinds of traffic. Understanding them separately makes
+debugging much easier.
+
+A. Film delivery. The player requests a master playlist, track playlists,
+   initialization information and media fragments over HTTP or HTTPS.
+   A browser can fetch a later section without downloading every earlier
+   section. This is video on demand.
+
+B. Room coordination. A WebSocket carries small JSON messages in both
+   directions. These include playback state, commands, chat, clock samples,
+   participant changes and the signaling needed to establish a call.
+
+C. Live call media. After negotiation, microphones and cameras send media
+   through WebRTC peer connections. A TURN service can relay that media.
+   The Cinelink Go server handles signaling and does not mix caller video.
+
+The Go process embeds the compiled web assets. Visitors receive the matching
+HTML, JavaScript, CSS and artwork from the host. There is no separate web
+deployment required for a screening. The original movie and its generated
+fragments are runtime data and stay out of the source repository.
+
+A typical sequence looks like this.
+
+    Owner selects movie
+    FFprobe identifies streams
+    Owner confirms any required video conversion
+    FFmpeg and Go build the private VOD package
+    Guest presents invite and receives a session cookie
+    Browser opens the room socket and loads the playlists
+    Owner presses Play
+    All active viewers acknowledge a common buffered position
+    Server schedules the start
+    Players measure drift and correct it during playback
+
+A guest may join before the fourth step completes. The lobby handles that
+case and waits for the media-ready event or the next session refresh.
+
+
+7. WHAT HAPPENS TO A MOVIE ON THE HOST
+=======================================
+
+7.1 Selection and inspection
+
+The library browser passes a configured root number and a relative path
+to the local listener. The host resolves the path, follows symlinks and
+checks containment. In the Windows native picker, the operating system
+dialog supplies the selection. A guest cannot request the native picker
+through the guest listener.
+
+The host starts FFprobe with JSON output and requests format and stream
+information. Format metadata describes the container. Stream metadata
+describes individual tracks. An MKV or MP4 suffix alone cannot tell you
+whether the browser can decode the picture.
+
+The probe records the first video stream that is not attached cover art.
+It records codec, profile, pixel format, width, height, frame rate and
+bitrate when available. The duration must be positive and finite. Missing
+video bitrate falls back to an estimate from the file size and duration.
+That estimate includes container overhead and other tracks. A warning
+above 15 Mbps flags a possible connection bottleneck.
+
+Audio entries carry index, channel count, codec, title and language.
+Subtitle entries carry index, codec, title, language and support status.
+Stream indices matter because the first English track could be director
+commentary and the second could be the movie dialogue. Titles help
+distinguish tracks if the file supplies them.
+
+7.2 Copying versus converting the picture
+
+The fast path accepts H.264 Baseline, Constrained Baseline, Main or High
+in an accepted 8-bit 4:2:0 pixel format. The package can reuse the
+compressed picture. Avoiding another lossy encode saves CPU and keeps
+the source picture quality. Repackaging still reads and writes the movie,
+and the audio tracks may require substantial processing.
+
+HEVC, AV1, VP9, high-bit-depth H.264 and other incompatible sources need
+video conversion under the current compatibility policy. Before preparing
+the film, Cinelink runs small encoder trials to discover which encoders
+can actually start. The order is NVIDIA NVENC, Intel Quick Sync, Apple
+VideoToolbox, AMD AMF, VAAPI and software libx264 with the veryfast preset.
+
+A successful two-frame probe proves that an encoder can start on a small
+synthetic frame. Actual resolution, color format, driver state and available
+memory still matter. The conversion path requests a 6 Mbps video target,
+a 9 Mbps maximum rate and keyframes around six-second boundaries. Software
+encoding can take substantial time. HDR tone mapping is a separate problem
+and the current conversion path does not guarantee faithful HDR color.
+
+7.3 Audio and captions
+
+Every included audio track gets a separate rendition. Existing AAC-LC
+stereo with a known bitrate of 192 kbps or less can be copied. A copied
+track keeps its sample rate. Otherwise the processor requests AAC-LC,
+two channels, 48 kHz and 160 kbps. Unknown bitrate triggers conversion.
+Converting surround audio to stereo sacrifices discrete surround channels
+for a predictable browser playback format.
+
+Text formats include SubRip, ASS, SSA, mov_text and WebVTT. Supported
+tracks become WebVTT cues. A cue has start and end times and text.
+Formatting specific to complex ASS layouts can disappear. PGS, VobSub
+and DVB image captions need image processing or OCR, which the current
+pipeline does not perform. Unsupported entries are identified in the host
+track table and omitted from the playable subtitle group.
+
+For external subtitles, place matching files beside the movie. Examples
+for a movie named Example.mkv are
+
+    Example.srt
+    Example.eng.vtt
+    Example.hin.ass
+
+Choose captions timed to the same edit of the film. A constant subtitle
+delay can indicate a different opening sequence. A delay that grows may
+indicate a different frame rate or cut. Shared playback synchronization
+cannot repair a mismatched caption file.
+
+7.4 Disk space, progress and cancellation
+
+For the copy path, the implementation starts with the entire source file
+size and adds a conservative audio allowance for every track. For video
+conversion it substitutes a duration-based video estimate using 9 Mbps.
+It then adds 10 percent headroom and compares the total with free space
+on the selected cache drive. The copy estimate may count existing audio
+twice. Temporary fragments and unrelated disk activity can still consume
+space while the job runs.
+
+FFmpeg receives an argument list, absolute input paths and -nostdin. It
+writes machine-readable progress to a pipe. The server divides the
+reported media time by the movie duration to estimate progress. For
+example, 1,800 processed seconds out of 7,200 seconds is 25 percent.
+If that took eight minutes, an estimate at the same pace is another 24
+minutes. The estimate changes with processing speed. The UI reserves
+completion for the finalized playlists.
+
+The output lives in a private temporary directory with the process ID,
+a random suffix and an ownership marker. On startup Cinelink checks for
+marked stale sessions. The movie switch path cancels the previous worker
+and waits before removing its output. Windows uses a Job Object to manage
+child processes. Unix uses a process group. Normal shutdown allows up to
+five seconds for HTTP shutdown. A forced crash can prevent normal cleanup.
+
+
+8. HLS PACKAGING AND INDEPENDENT LANGUAGES
+===========================================
+
+HLS means HTTP Live Streaming. Cinelink uses the video-on-demand form.
+Think of the playlist as an ordered index of prepared pieces. The browser
+can ask for the pieces near the point the viewer selected.
+
+A simplified output directory for two soundtracks and one caption file
+looks like this. The actual segment count depends on the movie.
+
+    master.m3u8       Overall index and available alternatives
+    video.m3u8        Sequence of picture fragments
+    video.mp4         Video initialization metadata
+    video-0.m4s       First video fragment
+    video-1.m4s       Second video fragment
+    audio0.m3u8       First language playlist
+    audio0.mp4        First language initialization metadata
+    audio0-0.m4s      First audio fragment for that language
+    audio1.m3u8       Second language playlist
+    audio1.mp4        Second language initialization metadata
+    audio1-0.m4s      First audio fragment for the other language
+    sub0.m3u8         Caption playlist for native HLS
+    sub0.vtt          Timed text for the whole movie
+
+The small MP4 initialization files describe how to decode the subsequent
+fragments. The M4S files contain the compressed samples and timing data.
+The master points to a single video variant and lists alternative audio
+and supported subtitle entries. The first audio track is the default.
+This edition has one picture quality. A slow connection cannot select
+a lower-resolution rendition from the master automatically.
+
+Why one packaging process matters
+---------------------------------
+
+Imagine requesting six-second cuts from a video whose keyframes occur
+every seven seconds. A copied video stream generally needs a suitable
+keyframe at the start of a segment. Cutting separate audio streams on
+an unrelated six-second schedule can give them different boundaries.
+
+Cinelink first asks one FFmpeg packaging process to create a temporary
+multiplexed fragmented MP4 rendition. The MOV muxer writes separate
+movie-fragment and media-data pairs for the tracks. In MP4 terminology,
+a moof box describes a fragment and an mdat box holds the sample bytes.
+
+Go reads the initialization metadata, keeps the applicable track and its
+fragment defaults, then uses track IDs to route the fragment pairs into
+the proper rendition files. It streams the media bytes and reuses the
+original logical cut durations in each audio and video playlist. The
+temporary multiplexed segment can be removed once it has been split.
+
+The distinction between logical cuts and encoded sample times is subtle.
+Audio samples arrive in complete codec frames. H.264 can decode frames
+in an order different from display order. Matching EXTINF durations in
+the playlists therefore do not imply identical timestamps on every
+packet. The integration test checks both the playlists and actual starts,
+and asks a decoder to read each rendition.
+
+Browser selection
+-----------------
+
+The browser uses a custom lightweight HLS.js build with the alternate
+audio controller enabled. The ordinary stock light bundle omits that
+controller. Supported browsers using HLS.js receive WebVTT through HTML
+text tracks. Safari can use native HLS and its audio and text track lists.
+The application remembers a language tag and re-applies it after media
+metadata is available.
+
+The player requests resources under a movie generation number. Selecting
+another movie changes that number. This helps keep old player requests
+from accidentally reading the new film. The server checks session access
+and generated filenames, opens files within the output root and supports
+HTTP Range requests. A range request lets the browser ask for only part
+of a resource.
+
+
+9. THE SHARED CLOCK AND PLAYBACK DECISIONS
+==========================================
+
+The host computer owns the authoritative timeline. Every browser,
+including the owner's browser, follows the same rules. On a command the
+server serializes the change, increments a version number and sends the
+result to everyone, including the sender. The last accepted command in
+server order determines the outcome.
+
+A state update contains four central values.
+
+    status         playing, paused or waiting
+    mediaTime      Movie position in seconds at the reference instant
+    serverTime     Reference instant on the server in milliseconds
+    version        Increasing number identifying this timeline state
+
+The client sends commands from intentional user actions. Applying an
+incoming state to the local video must not emit the same command back.
+Otherwise a pause from one browser could bounce between every viewer.
+
+9.1 Estimating clock differences
+
+A phone and a laptop can disagree about the time. The client sends a ping,
+and the server immediately replies. Four timestamps describe the trip.
+
+    t0    Client sends
+    t1    Server receives
+    t2    Server creates the reply
+    t3    Client receives
+
+    Round trip = (t3 - t0) - (t2 - t1)
+    Offset     = ((t1 - t0) + (t2 - t3)) / 2
+
+For example, let t0 be 1000, t1 be 1050, t2 be 1054 and t3 be 1064.
+The total elapsed time is 64 ms. The server spent 4 ms on the response.
+The estimated network round trip is 60 ms. The clock offset is
+(50 - 10) / 2, which is +20 ms. A client time of 2000 then corresponds
+to an estimated server time of 2020.
+
+The browser takes five samples spaced 200 ms apart on connection, then
+one sample every two seconds. It retains eight recent samples and uses
+the offset from the lowest round trip. That reduces the effect of queueing.
+Strongly asymmetric routes can still bias the estimate.
+
+9.2 Projecting the current position
+
+While playing, the expected movie position in seconds is
+
+    mediaTime + max(0, serverNow - serverTime) / 1000
+
+If the reference is 240.0 seconds and 2,750 ms have elapsed, the target
+is 242.75 seconds. A player showing 242.35 is 0.40 seconds behind.
+Before a scheduled start the maximum with zero prevents the position
+from running backward. Paused and waiting states retain their mediaTime.
+
+9.3 Correcting drift
+
+The client checks every 500 ms. Small deviations are expected.
+
+    Below 300 ms         Continue at 1.00 if no correction is active.
+    300 ms to 1.5 s      Speed up to 1.04 when behind or slow to 0.96
+                         when ahead.
+    Below 100 ms         End an active speed correction and return to 1.
+    Above 1.5 s          Request a new coordinated readiness check.
+
+Using different entry and exit thresholds prevents frequent switching
+near the boundary. With a 400 ms deficit, running four percent fast
+recovers about 40 ms per second. Reaching a deficit under 100 ms would
+take roughly eight seconds if conditions remain stable.
+
+The 300 ms threshold applies to each client relative to the server.
+Two clients can be on opposite sides of the target. Their difference
+can exceed 300 ms even though each client is within 300 ms of the server.
+This is why the end-to-end test samples the two actual browser positions.
+The target is a performance objective, not a guarantee on every network.
+
+
+10. BUFFERING, DISCONNECTIONS AND DUPLICATE TABS
+================================================
+
+Waiting is a coordination state. The room enters it when a play request,
+seek, significant drift, active reconnection or sustained stall requires
+the participants to agree on a fresh position.
+
+    1. The server broadcasts a waiting state with a new version.
+    2. Browsers pause and seek to the agreed position.
+    3. Each browser checks that it has future data and enough continuous
+       media buffered ahead. The usual goal is five seconds.
+    4. Each sends ready with that exact version.
+    5. The server waits for all participating seats. A late reply from a
+       previous seek cannot release the current wait.
+    6. If the room should play, the server selects an instant 500 ms in
+       the future. Otherwise it confirms the paused position.
+
+For the final few seconds, buffering the remaining duration is sufficient.
+A decoded current frame can be enough at the exact end. The player also
+allows a small gap near the first frame. An earlier synthetic H.264 test
+had a first buffered range starting at 80 ms, even though the timeline
+started at zero. A strict zero check left both viewers waiting. The
+regression test covers that case while rejecting a larger initial gap.
+
+If the playing browser lacks future data for about a second, it reports a
+stall. This can cause everyone to wait for a slower connection. A group
+therefore trades some uninterrupted playback for staying together.
+
+When the socket closes, the affected browser pauses locally and retries.
+The delay grows from roughly half a second toward ten seconds with jitter.
+The room reports presence changes. After the default five-second grace
+period a missing participant causes a pause and drops out of the active
+readiness set. The remaining viewers can restart. Their offline seat can
+remain reserved until the owner or an authorized co-host removes it.
+
+A returning browser obtains the authoritative state and takes part in a
+new readiness check. A manual pause clears previous play intent. The
+server keeps an explicit join number per seat, separate from the movie
+generation and playback version. A newer tab taking the same seat can
+supersede an older tab. Close code 4001 tells an obsolete tab to stop
+reconnecting. That prevents two tabs from repeatedly evicting each other.
+
+Three numbers that are easy to confuse
+
+    Movie generation      Which prepared file is active?
+    Playback version      Which position and readiness round are current?
+    Join number           Which browser tab owns this seat right now?
+
+None of these numbers substitutes for the session cookie.
+
+
+11. HOW VOICE AND VIDEO CALLING WORK
+=====================================
+
+The WebRTC call is optional. The browser asks for the microphone and,
+unless voice-only entry was chosen, the camera. A user who declines the
+prompt can still watch and chat. Choose audio-only before joining if you
+want to use a microphone without opening the camera.
+
+Microphone capture requests echo cancellation, noise suppression and
+automatic gain control. Camera capture requests approximately 640 by 360
+pixels, ideally at 24 frames per second, with a 24 fps maximum. The
+device and browser select the actual supported capture mode.
+
+A caller announces participation over the socket. The browser creates a
+separate RTCPeerConnection to each other active caller. The signaling
+messages contain a destination seat, and the server attaches the sender's
+seat identity. The server only forwards call signaling between active
+callers. Names are display labels. Seat IDs identify the peers.
+
+Offers and answers describe the formats and directions each browser can
+use. ICE candidates describe possible network routes. If both ends try to
+negotiate at once, one peer accepts the incoming offer and the other can
+ignore a colliding offer. This is the perfect negotiation pattern. The
+code assigns the polite role using a deterministic comparison of seat IDs.
+It queues early ICE candidates until a remote description is available.
+
+STUN helps a browser discover how its network address appears externally.
+TURN supplies a relay when a usable direct path is unavailable. A tunnel
+that serves the movie over HTTPS does not itself relay the WebRTC call.
+A phone can download the movie normally while its upload or WebRTC route
+struggles. The application inspects connection statistics for selected
+relay candidates and updates the call status.
+
+The sender requests caps around 600 kbps per outgoing video stream and
+32 kbps per outgoing audio stream where the browser supports them.
+Actual rates depend on the network and browser. Each peer receives its
+own stream. With five simultaneous callers, each device has four outgoing
+and four incoming peer streams. There are ten distinct peer connections
+across the group, calculated as 5 x 4 / 2.
+
+Mute mic disables the outgoing microphone track. Camera off disables the
+video track and detaches video from the sending connection. Switching to
+audio-only during a call detaches outgoing video with replaceTrack(null).
+An existing local camera track may remain allocated for a quick return.
+Leave call stops the local tracks and closes that browser's call links.
+For the strongest assurance that capture has ended, leave the call and
+check the browser's device indicator.
+
+Switching back from a voice-only start can require camera permission.
+If the browser refuses it, the call can stay in audio-only mode. Devices
+and browsers differ in their handling of background tabs, locked screens,
+camera switches and battery-saving modes.
+
+
+12. CHAT AND THE LIFETIME OF DATA
+==================================
+
+Chat messages travel over the room WebSocket. The server supplies the
+sender's display name, seat ID and timestamp. The browser renders the
+name and message as text. This means a sentence containing HTML-looking
+characters should display as a sentence. The server rejects blank messages
+and checks a 2,000-character limit. Browser input limits and Unicode
+counting can differ for emoji and combined characters.
+
+The room retains the latest 200 messages in memory. A new participant
+receives recent history. Removing one member leaves that history available
+to the others. Resetting the invitation, explicitly stopping sharing,
+switching movies or exiting ends the current chat history.
+
+A data inventory for this edition
+
+    Original movie and sidecars
+        Stay in the host's existing folders. Preparation reads them.
+
+    Generated movie package
+        Temporary files on the host. Authorized browsers download data
+        as they watch. A person who received media can retain it.
+
+    Room state, names and chat
+        Live in the server's memory for the running session. The website
+        has no account database or chat archive.
+
+    Track preferences
+        Stored as language choices in that browser's local storage.
+
+    Invite and cookies
+        The private invitation includes a random room key. The browser
+        receives a separate session cookie after joining.
+
+    Camera and microphone
+        Travel through WebRTC. The application has no built-in meeting
+        recorder. A participant can still capture what their device plays.
+
+    External infrastructure
+        A tunnel can carry the website, media, chat and signaling.
+        Network services and peers may observe connection metadata.
+        This is relevant even though Cinelink has no application telemetry.
+
+
+13. INVITATIONS, PRIVACY AND ACCESS CONTROL
+============================================
+
+The host program opens two HTTP listeners on 127.0.0.1. They each have a
+different route table. The tunnel is pointed at the guest listener. This
+separation matters because a local tunnel agent can deliver remote requests
+from a loopback address. The apparent client IP alone cannot establish that
+the person making a request is the owner.
+
+The local owner listener has file browsing, movie selection, preparation,
+sharing controls and invitation management. Both listeners serve the
+player. The guest listener also supports membership actions checked against
+the acting seat. An authorized co-host can request removal of a regular
+guest. The server enforces this role rule independently of button visibility.
+
+The invitation resembles the following deliberately unusable example.
+
+    https://screening.example.invalid/#t=EXAMPLE_ONLY
+
+The random key is 128 bits encoded for URLs. A fragment follows the hash
+sign. It stays out of the initial HTTP request. The page reads it, removes
+it from the displayed URL and presents it in a JSON join request. This
+means the key still reaches the application through the join operation.
+A person or messaging service with the original complete link can see it.
+
+The server compares secrets in constant time after hashing them. An
+optional passphrase can be supplied separately. Failed joins are limited
+across the room. The limit is twelve failures per one-minute window.
+This can temporarily delay a legitimate join after repeated mistakes.
+
+A successful join creates or reuses a session. HttpOnly restricts direct
+script access to the session cookie. SameSite Strict limits cross-site
+cookie use. HTTPS joins use the Secure flag. The local owner cookie and
+guest cookie have distinct names.
+
+The server checks the expected Host and checks Origin for changes and
+WebSocket upgrades. It sends a content security policy, a no-referrer
+policy and a content-type protection header. The media endpoint accepts
+a restricted set of generated filenames and checks the active generation
+and cookie before serving content. FFmpeg arguments are passed directly
+to the executable, and accepted input formats and protocols are limited.
+
+These measures reduce exposure. They cannot guarantee that every library,
+media parser, operating system or future code change is free of defects.
+Use current media tools, trusted files, a private invitation and a trusted
+host computer. Anyone with local access to the owner service may be able
+to control the room. Never point a public proxy at the owner port.
+
+The default HTTPS tunnel provider terminates the public TLS connection.
+It can consequently see HTTP contents, including the join request,
+movie fragments, chat and signaling. WebRTC media uses its own encrypted
+transport. A viewer should understand those different trust boundaries
+before sharing personally sensitive material.
+
+Report security concerns privately through the repository's security
+reporting route when available. Supply a version, the expected permission
+boundary, a description of what happened and a synthetic reproduction.
+Avoid posting private links, passphrases, device addresses, TURN secrets,
+personal file paths or the movie itself in a public issue.
+
+
+14. NETWORK CHOICES AND CONFIGURATION REFERENCE
+================================================
+
+Default sharing uses a Cloudflare Quick Tunnel. The host starts sharing
+explicitly. Cinelink watches the agent output for an allocated address
+and a registered tunnel connection. It ignores the allocation API address.
+If a connection drops, the supervisor gives the current route time to
+recover. A later restart can create a different public address. A copied
+old address cannot automatically redirect a guest to the new one.
+
+The managed cloudflared path alternates HTTP/2 and QUIC across failed
+startup attempts. A network may permit one protocol and restrict the
+other. Provider throttling, availability and streaming terms vary.
+Temporary tunnels are useful for testing. A long screening should be
+planned around a route that permits the expected sustained traffic.
+
+Command-line options
+
+    --library PATH
+        Add a folder to the owner library. Repeat the flag for more
+        folders. With no explicit roots, the working directory is used.
+
+    --cache-dir PATH
+        Place temporary session directories on another drive. Choose a
+        location with adequate free space and controlled access.
+
+    --port NUMBER
+        Set the owner loopback port. The ordinary command-line default
+        is 7890. Zero asks the operating system for an available port.
+
+    --guest-port NUMBER
+        Set the separate guest port. The command-line default is 7891.
+        Choose a fixed guest port for a persistent reverse proxy.
+
+    --open=false
+        Skip the Windows desktop launcher and automatic setup. External
+        tools must then be available on PATH.
+
+    --tunnel cloudflared
+        Use a managed Quick Tunnel. This is the default provider.
+
+    --tunnel ngrok
+        Use an installed and configured ngrok agent. Store the account
+        credential through that agent's configuration.
+
+    --tunnel none
+        Start no managed agent. Without a public URL this is useful for
+        two browser profiles on the same computer.
+
+    --public-url ORIGIN
+        Advertise an externally managed origin with --tunnel none.
+        Include the scheme and any non-default port. Use a bare origin
+        without a path, query, credentials or fragment.
+
+    --tls-cert FILE --tls-key FILE
+        Supply both files to terminate TLS on the guest listener. A
+        public tunnel may already provide TLS at its edge. For a local
+        HTTPS origin the connecting proxy or browser must trust its cert.
+
+    --passphrase VALUE
+        Require a second secret at guest join. Command-line arguments
+        can be visible to local process inspection. The environment
+        variable CINELINK_PASSPHRASE is also supported.
+
+    --disconnect-grace DURATION
+        Control the grace period before the server pauses for a dropped
+        participant. The default is 5s. Use a duration such as 8s.
+
+For your own reverse proxy, forward HTTP and WebSocket upgrades to the
+guest loopback listener. The public address must match the configured
+origin. An illustrative command is
+
+    ./cinelink --guest-port 7891 --tunnel none \
+      --public-url https://watch.example.invalid --library "/data/films"
+
+The example domain is intentionally reserved. Replace it with an origin
+you control and have already routed. Supplying an address does not create
+a DNS record, issue a certificate or make a loopback port accessible on
+the LAN.
+
+Optional TURN configuration
+
+CINELINK_ICE_SERVERS accepts a JSON array of browser ICE server entries.
+Two STUN services are already included, at stun.l.google.com:19302 and
+stun.cloudflare.com:3478. An illustrative additional entry is
+
+    [{"urls":["turns:relay.example.invalid:5349?transport=tcp"],
+      "username":"example-user","credential":"example-password"}]
+
+Replace the illustrative values with a working account. Use short-lived
+credentials when available. Joined browsers receive the ICE configuration,
+so keep management API keys out of that variable. A TURN administrator
+must provide a reachable listener and relay ports. See docs/SETUP.md for
+hosted TURN and Coturn references.
+
+
+15. CAPACITY PLANNING AND PERFORMANCE
+======================================
+
+A megabit is one eighth of a megabyte. Network plans usually advertise
+megabits per second. Disk sizes usually use bytes. For a constant average
+rate, approximate decimal gigabytes can be calculated as
+
+    GB = Mbps x duration in seconds / 8 / 1000
+
+For two hours, 8 Mbps x 7,200 / 8 / 1,000 = 7.2 GB for the picture.
+A 160 kbps audio track adds 0.144 GB over two hours. Two converted
+tracks add about 0.288 GB to the package. Actual container overhead,
+variable bitrate and how the original file was measured affect the result.
+
+In the copy path, if the input file is 7.50 GB and has two audio tracks,
+the current preflight allowance adds 0.3456 GB for audio at 192 kbps per
+track and multiplies the result by 1.10. This comes to about 8.63 GB of
+free space before starting. The original file already occupies its own
+space. The estimate is deliberately conservative.
+
+A remote viewer usually requests the picture and one soundtrack. For a
+video averaging 8 Mbps and selected audio averaging 0.16 Mbps, a starting
+estimate for host movie upload is
+
+    1 remote guest     8.16 Mbps
+    2 remote guests   16.32 Mbps
+    3 remote guests   24.48 Mbps
+    4 remote guests   32.64 Mbps
+
+Allow additional room for bitrate peaks, protocol overhead, calls,
+retries and other devices. A five-person call can add approximately
+4 x (0.600 + 0.032) = 2.528 Mbps of requested outgoing media bitrate on
+each participant's device before overhead. A guest on mobile data can
+also consume several gigabytes during a long film.
+
+The speed that matters to the host is sustained upload. A 200 Mbps
+download test alone does not tell you the upload capacity. A six-second
+piece at 8 Mbps contains about six megabytes of video. At a steady 16 Mbps
+it takes approximately three seconds to transfer, before overhead.
+At 6 Mbps it takes eight seconds. Repeated eight-second transfers for
+six-second segments eventually exhaust the playback buffer.
+
+Low server CPU during playback is expected when media was prepared in
+advance. It says little about the cost of a difficult transcode, video
+decoding on a weak phone, encoding camera video for multiple peers or
+the power cost of keeping a host online.
+
+
+16. TROUBLESHOOTING BY SYMPTOM
+================================
+
+The browser cannot open the owner page.
+    Check the tray and reopen the current room. The desktop launcher can
+    select a different port each time. A remembered address from a prior
+    session may point to an inactive port.
+
+The movie is missing from the list.
+    Check the configured library folder and file extension. On Windows
+    use Browse this PC for another drive. A symlink leaving the selected
+    root is excluded. A chosen network drive must remain reachable.
+
+Preparation stops or the estimate looks wrong.
+    Read the owner-side message. Check space on the cache drive, both
+    media executables and the source file. A hardware encoder can pass a
+    small trial and still fail on a particular movie. Preserve the codec,
+    resolution and error category for a report. Redact private paths.
+
+The link does not open at all.
+    Check that sharing is active, copy the latest full address and try it
+    in a browser. A name-resolution error occurs before the browser
+    contacts Cinelink. A newly created tunnel hostname may need time.
+    A gateway error can mean the provider lacks a working route back to
+    the host. Keep the host online and verify the current address.
+
+The page loads but joining fails.
+    Confirm that the whole invitation arrived, including its fragment.
+    Confirm the passphrase separately. A removed participant needs the
+    new invitation. If all guest seats are reserved, look for offline
+    viewers in People. After repeated failures, allow the rate-limit
+    window to pass.
+
+The room waits at a particular time.
+    Check whether one viewer is seeking, suspended or on a slow link.
+    Bring the tab to the foreground. Identify the slowest connection,
+    try voice-only mode and check whether the video bitrate is sustainable.
+    Removing a departed seat can release an active wait.
+
+Only one language is available.
+    Confirm that the file contains distinct audio streams. A title with
+    language names in its filename may still have only one soundtrack.
+    Check Movie details, then Settings. A language change affects just
+    the viewer who made it.
+
+Subtitles are absent or strangely timed.
+    Check whether the track is text or an unsupported image format.
+    Try a same-stem SRT file that matches the exact movie edition.
+    Switching captions off and on can help distinguish a missing cue
+    from a disabled track.
+
+Movie playback works but a phone camera is black.
+    First identify the direction of the failure. Does the phone's picture
+    disappear for all other viewers, or does just one receiver see black?
+    Check camera permission, camera-off state, audio-only mode, competing
+    camera apps and whether the phone was locked. Leave the call, bring
+    the browser to the foreground and join again. Compare the same phone
+    on Wi-Fi and mobile data while keeping the movie and browser fixed.
+
+    For a technical investigation, check whether the sender is capturing
+    and encoding frames, whether bytes reach the receiver, and whether
+    decoded frame counts advance. A connected socket only establishes
+    room coordination. It cannot prove that camera frames are arriving.
+    A TURN service can help a failed network route. It cannot restore a
+    disabled camera or correct a device decoder problem.
+
+A second tab takes over.
+    The latest explicit join owns the seat. Keep that tab active. Use a
+    separate profile for another viewer on the same computer.
+
+A guest wants to leave and come back.
+    Keep the same browser profile when possible. If the owner has stopped
+    sharing, reset the invitation or changed the movie, ask for a fresh
+    invitation. Clearing cookies can also require another join.
+
+
+17. DEVELOPER SETUP AND SOURCE TOUR
+=====================================
+
+Start with Go 1.27.5, Node.js 24 with npm, Git and Python 3. Have ffmpeg
+and ffprobe on PATH for media tests. The source uses the Go standard
+library HTTP server, github.com/coder/websocket, golang.org/x/sys, vanilla
+TypeScript, Vite and a customized HLS.js build.
+
+A fresh source build from the repository root
+
+    npm --prefix web ci
+    npm --prefix web run build
+    go build -trimpath -o bin/cinelink ./cmd/cinelink
+
+For Windows use bin/cinelink.exe as the output filename. The frontend
+must exist first because web/embed.go embeds the distribution directory
+into the Go program. Editing TypeScript alone cannot change an executable
+already built. Rebuild the web application and then rebuild Go.
+
+Where to start reading the code
+
+    cmd/cinelink/main.go
+        Startup flags, tool checks, signal handling, loopback listeners,
+        desktop activation and graceful HTTP shutdown.
+
+    cmd/cinelink/browser_windows.go and tray_windows.go
+        First-run consent, Windows tool discovery, tray actions,
+        browser startup and single-instance behavior.
+
+    cmd/cinelink/VERSION
+        Product version used by the application and packaging scripts.
+        The private npm package has its own development version.
+
+    internal/setup
+        Temporary downloads, size and digest checks, selected executable
+        extraction and installation of verified bundles.
+
+    internal/config
+        Library containment, supported file extensions, cache creation
+        and removal of stale marked sessions.
+
+    internal/probe
+        FFprobe invocation, metadata parsing, compatibility rules,
+        audio-copy decisions and sidecar discovery.
+
+    internal/pipeline
+        Encoder selection and FFmpeg argument construction in prepare.go.
+        MP4 metadata and fragment handling in fragments.go. Rendition and
+        master playlist construction in package.go.
+
+    internal/proc
+        Managed subprocess execution, cancellation, OS-specific process
+        controls, free-space queries and bounded output capture.
+
+    internal/server
+        App state and job ownership in app.go. HTTP endpoint registration,
+        authentication and streaming in http.go. Windows picker integration
+        in picker_windows.go.
+
+    internal/auth
+        Random invitations, guest session mapping, seat limits, passphrase
+        checks, rate limiting and revocation.
+
+    internal/room
+        Authoritative timeline, playback versions, readiness, presence,
+        moderator permissions, chat retention and call participation.
+
+    internal/ws
+        Socket upgrade, bounded messages, outbound queue, writer timeout,
+        validation of the latest seat join and connection cancellation.
+
+    internal/tunnel
+        Provider selection, launch, output recognition, shutdown and
+        retry behavior for managed bridge programs.
+
+    web/index.html and web/src/style.css
+        Semantic controls, inline icons, lobby, movie surface, panels,
+        responsive layout and keyboard focus appearance.
+
+    web/src/main.ts
+        Session loading, joining, interface updates, media events, sharing
+        actions, touch handling, fullscreen and keyboard shortcuts.
+
+    web/src/player
+        HLS.js versus native HLS, track selection and teardown when the
+        movie changes.
+
+    web/src/sync
+        Pure calculations in math.ts. Server clock samples, socket retries,
+        readiness acknowledgments and drift control in client.ts.
+
+    web/src/call, web/src/chat and web/src/ui
+        WebRTC connections, plain-text messages, library navigation,
+        people management and hiding or showing controls.
+
+    testdata/generate.py
+        Generates a synthetic fixture locally. No movie is needed from
+        the person running the tests.
+
+    docs/
+        Architecture, protocol, JSON schema, setup instructions, known
+        limits, troubleshooting and measured verification results.
+
+    .github/workflows, packaging/windows and .goreleaser.yaml
+        Automated checks, Windows resources and installer, cross-platform
+        builds, checksums and draft release preparation.
+
+Follow one request through the project
+--------------------------------------
+
+A viewer clicks Play. The handler in main.ts calls the synchronization
+client. The client sends a versioned JSON command. The socket reader
+decodes it and passes it into the room. The room takes its mutex, checks
+the seat and media state, sets waiting and enqueues a state broadcast.
+
+Each browser applies the wait, positions its own movie element and sends
+ready with the matching version. The final required acknowledgement
+releases the barrier. The server sends the future start instant. Every
+browser converts that instant using its clock estimate. The browser's
+regular correction loop takes over once playback begins.
+
+The HTTP endpoints most useful when reading the code
+
+    GET  /api/session          Lobby and authorized room information
+    POST /api/join             Name, invitation and optional passphrase
+    GET  /ws?join=N            WebSocket upgrade for a specific join
+    GET  /hls/{id}/{file}      Authorized generated resource
+    POST /api/participants     Authorized role changes or removal
+
+The owner listener additionally supports library browsing, native movie
+selection on Windows, movie selection, preparation, invitation reset
+and tunnel control. See docs/PROTOCOL.md and docs/protocol-v1.schema.json
+for message shapes. Protocol version 1 and product version 2.1.1 refer
+to different compatibility decisions.
+
+
+18. TESTS, EVIDENCE AND LIMITS
+================================
+
+18.1 Reproduce the local checks
+
+    npm --prefix web ci
+    npm --prefix web run build
+    npm --prefix web run lint
+    npm --prefix web test
+    npm --prefix web audit
+    go vet ./...
+    go test ./...
+
+On a supported toolchain with the required C compiler, also run
+
+    go test -race ./...
+
+The race detector helps find concurrent access mistakes on executed code
+paths. A passing result covers the workload that ran. It cannot prove
+that every possible scheduling order is correct.
+
+For end-to-end checks, first build the binary under bin as described in
+section 17. From the web directory run
+
+    npx playwright install chromium
+    npm run e2e
+
+CINELINK_BROWSER can point to a local Chromium-family executable.
+CINELINK_TEST_TLS=1 enables a temporary local HTTPS guest test with OpenSSL.
+CINELINK_TEST_PORT selects the first of two adjacent loopback ports.
+CINELINK_TEST_TUNNEL=cloudflared runs a separate external test using a
+generated fixture and an actual public route. Use that mode deliberately.
+Local TLS and the public tunnel mode are separate runs.
+
+To generate a disposable example from the repository root
+
+    python testdata/generate.py example.mkv --seconds 48
+
+Use python3 on systems where that is the Python 3 command. The generator
+uses a test pattern, two different steady tones tagged eng and hin, and
+timed text. The two tones provide an audible way to distinguish tracks
+without including someone else's film in the repository.
+
+18.2 What the checks establish
+
+The Go tests examine invite handling, capacity, role checks, playback
+state transitions, stale readiness reports, disconnections, directory
+boundaries, tool installation, tunnel behavior and subprocess cleanup.
+Some tests are operating-system specific. Integration tests that require
+external tools can skip when those tools are absent.
+
+The packaging test deliberately uses keyframe intervals that differ from
+the requested segment target. It checks the audio and subtitle entries,
+compares segment durations across renditions, reads packet timestamps
+and runs a decoder over the result. This catches failures that could
+escape a playlist-only comparison.
+
+The frontend unit tests cover clock offset, sample eviction, position
+projection, correction thresholds, hysteresis, the end of a film and
+the initial buffered-frame gap. Browser tests exercise real page controls
+across isolated contexts with synthetic microphones and cameras.
+
+The two-seat suite changes a soundtrack and captions independently,
+starts playback, injects timing differences, seeks and pauses, checks
+chat, tests fullscreen, verifies the separate volume controls, joins a
+call and verifies invitation revocation.
+
+The group suite brings five viewers into the same room, checks that the
+next join is refused, promotes and demotes a moderator, checks incoming
+camera streams, removes a participant, verifies that the old invite is
+refused and admits a replacement with a fresh invite.
+
+The duplicate-tab suite moves a seat to another tab, checks that the
+previous tab gives up its call, then closes the active socket and verifies
+that the current tab reconnects.
+
+18.3 Recorded measurements
+
+A Windows x64 preview run used headless Edge, local HTTPS for the guest,
+a 48-second 320 by 180 synthetic clip and a guest network profile with
+90 ms latency, 16 Mbps download and 4 Mbps upload. The largest sampled
+difference across twelve position comparisons was 16 ms. In a short
+eight-second sample the Go process used 0.20 percent of one core and
+ended at 19 MiB working set.
+
+These are observations from a particular local build and workload. They
+exclude the browsers and separate tools. They do not predict a two-hour
+1080p film over a public tunnel or the performance of five physical
+phones. The most recent measured build and any subsequent credit-only
+changes are identified in docs/VERIFICATION.md.
+
+18.4 Field observations and questions still worth testing
+
+Ashirwad reported smooth 1080p playback with two audio tracks and one
+subtitle track on a laptop and phone on the same Wi-Fi. Movie delivery
+also worked with the phone on mobile data. One camera feed appeared
+black in that configuration. A remote viewer in another city successfully
+watched a smaller MP4 and used the call. The remote connection type was
+not independently confirmed.
+
+Those sessions helped identify the need to evaluate movie delivery and
+call quality separately. The black-camera symptom alone cannot identify
+a carrier, browser or codec as the cause. These observations came from
+earlier field testing and are distinct from a formal retest of this
+preview on the same devices.
+
+A useful future test record includes the release, operating systems,
+browsers, number of viewers, movie codec, resolution, average bitrate,
+duration, network types, call mode and whether a relay was used. Record
+time to first frame, stalls, synchronization samples, call interruptions
+and recovery after switching networks. Remove personal details from
+public reports.
+
+
+19. A PRACTICAL DEMONSTRATION AND INTERVIEW QUESTIONS
+======================================================
+
+A 90-second demo
+----------------
+
+Before the demo, prepare a synthetic film and open two isolated browser
+profiles. Use a private local guest route for a repeatable demonstration.
+Keep private invitation keys out of any published recording.
+
+    0 to 15 seconds
+        Explain the goal. Two viewers want to watch one file together
+        while listening in different languages. Show the two browsers.
+
+    15 to 35 seconds
+        Set different soundtracks, enable captions on one side and leave
+        them off on the other. Change the movie volume on just one side.
+
+    35 to 55 seconds
+        Press Play on the owner side. Skip ten seconds on the guest side.
+        Pause from the guest. Point to the shared position in both views.
+
+    55 to 75 seconds
+        Send a chat message and show the unread indicator. Explain how
+        a call uses WebRTC alongside HLS. Use a camera only with consent.
+
+    75 to 90 seconds
+        Show People, describe the owner and co-host roles, then stop
+        sharing. Explain what happens to the old invitation and sessions.
+
+Questions a reviewer might ask
+-------------------------------
+
+Why choose HLS for a local movie?
+    It gives browsers an index of seekable media pieces and alternate
+    tracks. Preparing the whole movie trades startup time and disk space
+    for a simpler playback path and predictable access to later sections.
+
+Why use WebSockets alongside HTTP?
+    The movie consists of large resources that browsers can request as
+    needed. The room also needs frequent, small, bidirectional events.
+    A persistent socket lets the server announce timeline changes to
+    every connected viewer without waiting for another page request.
+
+What happens if two people press different controls together?
+    The room processes accepted commands in server order. Each transition
+    gets a new version. A delayed acknowledgement cannot release a newer
+    seek. The resulting state is broadcast to both participants.
+
+What was a difficult bug?
+    During testing, the first H.264 frame was buffered at 80 ms while the
+    timeline target was zero. Both players had decoded data and both kept
+    waiting. Comparing their actual buffered ranges with the readiness
+    rule revealed the cause. The fix permits a bounded initial gap and
+    includes a regression case for a much larger gap.
+
+Why cap the group at five?
+    Movie upload grows with each remote guest. The number of peer links
+    for n active callers is n x (n - 1) / 2. Larger groups would call for
+    a separate capacity study and possibly selective forwarding for calls.
+
+Why does the owner have a separate listener?
+    A local tunnel forwards outside traffic through the host machine.
+    Separating the route tables keeps file selection and sharing control
+    away from the listener intended for guests.
+
+What would you improve next?
+    A useful next study would track capture, transmission and decoding
+    separately during real mobile failures. Other candidates include a
+    longer multi-household performance run, accessibility testing with
+    assistive technology and lower-bitrate variants for weak connections.
+    Each has a cost. For example, extra picture variants usually need more
+    encoding time, storage and processing power.
+
+What did the creator personally contribute?
+    Ashirwad defined the use case, feature requirements and practical
+    constraints, directed the iterations and conducted real network and
+    device tests. AI coding assistants supported implementation, tests
+    and documentation. Describe specific decisions and evidence you can
+    explain and reproduce. Keep records of later work as the project
+    evolves.
+
+A concise portfolio description
+-------------------------------
+
+    Cinelink | Go, TypeScript, FFmpeg, HLS, WebSockets, WebRTC
+    Created and tested a self-hosted watch room for up to five viewers.
+    Combined synchronized playback with individual language and caption
+    choices, browser calls and role-based room controls. Evaluated the
+    experience over Wi-Fi and mobile data and used automated browser
+    tests to check playback drift, reconnects and guest permissions.
+
+
+20. OWNERSHIP, LICENSE AND LONG-TERM PROJECT HISTORY
+=====================================================
+
+Creator credit and license terms serve different purposes. The README,
+lobby, Settings and this guide identify Ashirwad Upadhyay as the creator.
+The repository links the work to the creator's GitHub profile. The
+license states the permissions granted to other people.
+
+Cinelink uses MIT. It allows people to use, modify, distribute and sell
+copies of the software. Copies or substantial portions must retain the
+copyright and permission notices. A derivative can have a different
+product name and interface. MIT does not require prominent creator credit
+inside every derivative's interface. It also includes warranty and
+liability terms. Read the actual LICENSE for the complete terms.
+
+The word preview describes the release stage. It has no effect on the
+license. Public source can be reviewed while the team continues testing
+platforms, device combinations and installer behavior. A source push
+and a published release are distinct events.
+
+For a future portfolio, preserve the public repository URL, a dated
+snapshot, release checksums, the screenshots and the verification record.
+The first public commit represents an import of an existing project.
+Its date records the import. Earlier work is described by the project
+notes and testing history.
+
+For future improvements, record what a user experienced, how you reproduced
+it, why you chose a particular fix and what evidence you collected. An
+interviewer can follow a concrete decision through a commit and test much
+more easily than a general statement about performance.
+
+The supplied release workflow verifies the version tag, tests the source,
+checks the Windows x64 installer in a separate job and prepares a draft.
+A maintainer can review the assets and checksums before publishing them.
+The draft workflow is triggered by version tags. An ordinary source push
+runs the branch checks.
+
+When reviewing a download, compute its SHA-256 digest and compare it with
+the corresponding release manifest. On Windows use Get-FileHash. On Linux
+use sha256sum. On macOS use shasum -a 256. A matching digest links a file
+to a manifest. A trusted distribution channel and a publisher signature
+address separate questions about who supplied it.
+
+
+21. GLOSSARY AND FURTHER READING
+==================================
+
+AAC-LC      A widely supported audio compression profile used for movies.
+Bitrate     Average or peak data per second. Different from resolution.
+Codec       A method for encoding and decoding audio or video.
+Container   A file format such as MKV that holds streams and metadata.
+Drift       Difference between actual and intended playback position.
+FFmpeg      External program used to package and convert media.
+FFprobe     External program used to inspect the input file.
+fMP4        Fragmented MP4, with initialization data and media fragments.
+GOP         Group of pictures between video coding reference points.
+HLS         HTTP Live Streaming, here used for on-demand delivery.
+ICE         Method for discovering and selecting WebRTC network paths.
+Keyframe    A frame from which suitable decoding can begin independently.
+Loopback    A network address that points back to the current machine.
+Playlist    An index of media segments or available alternate tracks.
+Rendition   One selectable presentation, such as the Hindi audio stream.
+RTT         Estimated round-trip network delay for a clock sample.
+SDP         Description of a proposed WebRTC media session.
+STUN        A service that helps discover network address mappings.
+TURN        A relay used when a direct WebRTC route is unsuitable.
+VOD         Video on demand, allowing jumps to prepared positions.
+WebRTC      Browser APIs and protocols for real-time communication.
+WebSocket   A persistent, two-way channel for room messages.
+WebVTT      A time-coded text format used for browser captions.
+
+Project references
+    README.md
+    CHANGELOG.md
+    docs/SETUP.md
+    docs/ARCHITECTURE.md
+    docs/PROTOCOL.md
+    docs/protocol-v1.schema.json
+    docs/TROUBLESHOOTING.md
+    docs/VERIFICATION.md
+    CONTRIBUTING.md
+    SECURITY.md
+    LICENSE
+    THIRD_PARTY_NOTICES.txt
+
+External references
+    https://ffmpeg.org/ffmpeg-formats.html#hls-2
+    https://ffmpeg.org/ffprobe.html
+    https://www.rfc-editor.org/rfc/rfc8216
+    https://github.com/video-dev/hls.js
+    https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Perfect_negotiation
+    https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/
+    https://opensource.org/license/mit
+
+End of the Cinelink project guide
+Created by Ashirwad Upadhyay

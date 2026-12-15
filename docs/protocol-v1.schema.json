@@ -1,0 +1,539 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cinelink WebSocket protocol v1",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "ping"
+        },
+        "t0": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "t0"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "pong"
+        },
+        "t0": {
+          "type": "number"
+        },
+        "t1": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "t2": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "t0",
+        "t1",
+        "t2"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "command"
+        },
+        "action": {
+          "enum": [
+            "play",
+            "pause",
+            "ended"
+          ]
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "command"
+        },
+        "action": {
+          "const": "seek"
+        },
+        "mediaTime": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "action",
+        "mediaTime"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "ready"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "stall"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "chat"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "signal"
+        },
+        "signal": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "description": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "offer",
+                        "answer"
+                      ]
+                    },
+                    "sdp": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "sdp"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "description"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "candidate": {
+                  "type": "object",
+                  "required": [
+                    "candidate"
+                  ],
+                  "properties": {
+                    "candidate": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "required": [
+                "candidate"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^(host|guest[1-9][0-9]*)$"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^(host|guest[1-9][0-9]*)$"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "signal"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "from"
+          ]
+        },
+        {
+          "required": [
+            "to"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "hello"
+        },
+        "role": {
+          "type": "string",
+          "pattern": "^(host|guest[1-9][0-9]*)$"
+        },
+        "history": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 48
+              },
+              "role": {
+                "type": "string",
+                "pattern": "^(host|guest[1-9][0-9]*)$"
+              },
+              "time": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "text",
+              "name",
+              "role",
+              "time"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "role",
+        "history"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "state"
+        },
+        "state": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "playing",
+                "paused",
+                "waiting"
+              ]
+            },
+            "mediaTime": {
+              "type": "number"
+            },
+            "serverTime": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "status",
+            "mediaTime",
+            "serverTime",
+            "version"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "presence"
+        },
+        "peers": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^(host|guest[1-9][0-9]*)$"
+          },
+          "maxProperties": 5,
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "members": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^(host|guest[1-9][0-9]*)$"
+          },
+          "maxProperties": 5,
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "host": {
+                "type": "boolean"
+              },
+              "calling": {
+                "type": "boolean"
+              },
+              "online": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "name",
+              "host",
+              "calling",
+              "online"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "peers",
+        "members"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "chat"
+        },
+        "message": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "name": {
+              "type": "string",
+              "maxLength": 48
+            },
+            "role": {
+              "type": "string",
+              "pattern": "^(host|guest[1-9][0-9]*)$"
+            },
+            "time": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "text",
+            "name",
+            "role",
+            "time"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "disconnect"
+        },
+        "role": {
+          "type": "string",
+          "pattern": "^(host|guest[1-9][0-9]*)$"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "role"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "media"
+        }
+      },
+      "required": [
+        "v",
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "call"
+        },
+        "active": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "active"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "clear"
+        }
+      },
+      "required": [
+        "v",
+        "type"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

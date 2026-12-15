@@ -1,0 +1,93 @@
+name: Test and package
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg nsis zip
+      - run: make check
+      - run: npm --prefix web audit --audit-level=high
+      - run: sh packaging/windows/build.sh
+      - run: test -z "$(gofmt -l cmd internal web/embed.go)"
+      - run: go test -race ./...
+      - run: go build -trimpath -o bin/cinelink ./cmd/cinelink
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      - run: npm --prefix web run e2e
+        env:
+          CINELINK_TEST_TLS: "1"
+      - name: Check version tag
+        if: startsWith(github.ref, 'refs/tags/')
+        run: test "$GITHUB_REF_NAME" = "v$(cat cmd/cinelink/VERSION)"
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: v2.20.6
+          args: release --clean ${{ startsWith(github.ref, 'refs/tags/') && '--skip=publish' || '--snapshot' }}
+      - name: Collect release files
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          mkdir release-files
+          cp dist/*.tar.gz bin/windows/Cinelink-Setup-*.exe bin/windows/Cinelink-Portable-*.zip release-files/
+          version=$(cat cmd/cinelink/VERSION)
+          git archive --prefix=cinelink/ -o "release-files/Cinelink-Source-$version.zip" HEAD
+          cd release-files
+          sha256sum *.exe *.zip *.tar.gz > "Cinelink-$version-SHA256.txt"
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          name: release-files
+          path: release-files/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: bin/windows/Cinelink-Setup-*-x64.exe
+  install:
+    needs: check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+      - name: Install, verify shortcuts and uninstall
+        shell: pwsh
+        run: |
+          $setup = Get-Item .\Cinelink-Setup-*-x64.exe
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\Cinelink'
+          $exe = Join-Path $app 'Cinelink.exe'
+          $uninstall = Join-Path $app 'Uninstall.exe'
+          $desktop = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'Cinelink.lnk'
+          $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Cinelink.lnk'
+          $paths = @($exe, $uninstall, $desktop, $menu)
+          $install = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -WindowStyle Hidden -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw 'Setup failed' }
+          foreach ($path in $paths) {
+            if (!(Test-Path $path)) { throw "Missing $path" }
+          }
+          $shell = New-Object -ComObject WScript.Shell
+          foreach ($shortcut in @($desktop, $menu)) {
+            if ($shell.CreateShortcut($shortcut).TargetPath -ne $exe) { throw "Invalid $shortcut" }
+          }
+          $remove = Start-Process -FilePath $uninstall -ArgumentList '/S' -WindowStyle Hidden -Wait -PassThru
+          if ($remove.ExitCode -ne 0) { throw 'Uninstall failed' }
+          foreach ($path in $paths) {
+            if (Test-Path $path) { throw "Left behind $path" }
+          }

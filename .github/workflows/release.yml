@@ -1,0 +1,26 @@
+name: Draft release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+  draft:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: release-files
+      - name: Verify artifacts and prepare a draft for review
+        working-directory: release-files
+        run: |
+          sha256sum --check Cinelink-*-SHA256.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes --title "Cinelink $GITHUB_REF_NAME" ./*
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

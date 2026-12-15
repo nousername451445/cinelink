@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#080d18" />
+    <meta name="author" content="Ashirwad Upadhyay" />
+    <link rel="icon" type="image/svg+xml" href="/src/mark.svg" />
+    <title>Cinelink · Cinema {{version}}</title>
+  </head>
+  <body class="lobby">
+    <svg width="0" height="0" class="sprite" aria-hidden="true">
+      <symbol
+        id="i-play"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.8"
+        fill="currentColor"
+      >
+        <path d="M6 4v16l14-8Z" />
+      </symbol>
+      <symbol
+        id="i-pause"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.8"
+        fill="currentColor"
+      >
+        <path d="M5 4h5v16H5zM14 4h5v16h-5z" />
+      </symbol>
+      <symbol
+        id="i-back"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.8"
+        fill="none"
+      >
+        <path d="M4 9a9 9 0 1 1 0 6M4 4v5h5" />
+        <path
+          stroke-width="1.4"
+          d="M8 11l1.5-1v6m3-4.5a1.7 1.7 0 0 1 3.4 0v3a1.7 1.7 0 0 1-3.4 0Z"
+        />
+      </symbol>
+      <symbol
+        id="i-forward"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.8"
+        fill="none"
+      >
+        <path d="M20 9a9 9 0 1 0 0 6M20 4v5h-5" />
+        <path
+          stroke-width="1.4"
+          d="M8 11l1.5-1v6m3-4.5a1.7 1.7 0 0 1 3.4 0v3a1.7 1.7 0 0 1-3.4 0Z"
+        />
+      </symbol>
+      <symbol
+        id="i-chat"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.8"
+        fill="none"
+      >
+        <path d="M5 4h14q2 0 2 2v10q0 2-2 2H9l-6 4V6q0-2 2-2ZM7 9h10M7 13h6" />
+      </symbol>
+      <symbol
+        id="i-gear"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.8"
+        fill="none"
+      >
+        <path
+          d="M10 2h4l.6 2.5 2.1 1.2 2.5-.7 2 3.5-1.9 1.8v3.4l1.9 1.8-2 3.5-2.5-.7-2.1 1.2L14 22h-4l-.6-2.5-2.1-1.2-2.5.7-2-3.5 1.9-1.8v-3.4L2.8 8.5l2-3.5 2.5.7 2.1-1.2Z"
+        />
+        <circle cx="12" cy="12" r="3.5" />
+      </symbol>
+      <symbol
+        id="i-expand"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.8"
+        fill="none"
+      >
+        <path d="M3 9V4h6M15 4h6v5M3 15v5h6m6 0h6v-5" />
+      </symbol>
+      <symbol
+        id="i-shrink"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.8"
+        fill="none"
+      >
+        <path d="M9 4v5H3m18 0h-6V4M3 15h6v5m6 0v-5h6" />
+      </symbol>
+      <symbol
+        id="i-close"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.8"
+        fill="none"
+      >
+        <path d="M6 6l12 12M6 18 18 6" />
+      </symbol>
+      <symbol
+        id="i-collapse"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.8"
+        fill="none"
+      >
+        <path d="M5 12h14" />
+      </symbol>
+      <symbol
+        id="i-add"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.8"
+        fill="none"
+      >
+        <path d="M5 12h14M12 5v14" />
+      </symbol>
+      <symbol
+        id="i-cam"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.8"
+        fill="none"
+      >
+        <path
+          d="M4 5h10q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2ZM16 10l6-4v12l-6-4"
+        />
+      </symbol>
+      <symbol
+        id="i-camoff"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.8"
+        fill="none"
+      >
+        <path d="M2 2l20 20M8 5h6q2 0 2 2v3l6-4v12M2 6v11q0 2 2 2h11" />
+      </symbol>
+      <symbol
+        id="i-mic"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.8"
+        fill="none"
+      >
+        <path
+          d="M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 11v1a7 7 0 0 0 14 0v-1M12 19v3"
+        />
+      </symbol>
+      <symbol
+        id="i-mute"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.8"
+        fill="none"
+      >
+        <path
+          d="M3 3l18 18M9 5a3 3 0 0 1 6 0v6M9 9v3a3 3 0 0 0 5 2M5 11v1a7 7 0 0 0 11 6M19 11v1l-.4 2M12 19v3"
+        />
+      </symbol>
+      <symbol
+        id="i-voice"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.8"
+        fill="none"
+      >
+        <path d="M4 10v4m4-8v12m4-15v18m4-15v12m4-8v4" />
+      </symbol>
+      <symbol
+        id="i-headphones"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.8"
+        fill="none"
+      >
+        <path
+          d="M3 16v-4a9 9 0 0 1 18 0v4M3 14h4v7H5a2 2 0 0 1-2-2zm18 0h-4v7h2a2 2 0 0 0 2-2z"
+        />
+      </symbol>
+      <symbol
+        id="i-join"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.8"
+        fill="currentColor"
+      >
+        <path
+          d="M5 2h3l2 6-3 2q2 5 7 7l2-3 6 2v3q0 3-3 3C10 22 2 14 2 5q0-3 3-3Z"
+        />
+      </symbol>
+      <symbol
+        id="i-leave"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.8"
+        fill="currentColor"
+      >
+        <path d="M1 13Q12 3 23 13v3l-5 2-2-4v-2q-4-1-8 0v2l-2 4-5-2Z" />
+      </symbol>
+      <symbol
+        id="i-logo"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.8"
+        fill="none"
+      >
+        <path d="M3 4h18v16H3ZM8 4v16M12 9l5 3-5 3Z" />
+      </symbol>
+    </svg>
+    <header class="mast">
+      <div class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M4 7Q4 1 10 4L28 14Q32 16 28 19L10 29Q4 32 4 26Z"
+          />
+          <path fill="#080d18" d="M10 11L20 16.5L10 22Z" /></svg
+        >cinelink
+      </div>
+      <span class="version">Cinema {{version}}</span>
+      <span class="pill" id="header-status">Room open</span>
+    </header>
+    <main>
+      <section id="screen" aria-label="Screening room">
+        <video id="movie" playsinline preload="auto" aria-label="Movie"></video>
+        <div id="curtain">
+          <div class="leader" aria-hidden="true">
+            <b id="leader-icon">▶</b>
+          </div>
+          <h2 id="screen-title">Your private cinema</h2>
+          <p id="screen-note">Select a film to set up your screening.</p>
+          <button id="start-movie" class="primary" hidden>Choose movie</button
+          ><progress id="progress" max="100" value="0" hidden></progress>
+        </div>
+        <div id="pip" hidden>
+          <div id="pipbar">
+            <span id="partner">Partner</span
+            ><button
+              id="collapse"
+              aria-label="Collapse partner video"
+              title="Collapse partner video"
+            >
+              <svg aria-hidden="true">
+                <use href="#i-collapse" />
+                <use href="#i-add" />
+              </svg>
+            </button>
+          </div>
+          <div id="videos">
+            <video
+              hidden
+              id="remote"
+              autoplay
+              playsinline
+              aria-label="Partner video"
+            ></video>
+          </div>
+        </div>
+
+        <div id="scrim">
+          <div id="topbar"><span id="top-title"></span></div>
+          <div id="status">
+            <span id="connection" class="pill" role="status">Room open</span>
+            <p id="notice" role="status" hidden></p>
+          </div>
+          <output id="jump" hidden></output>
+          <button
+            id="center-play"
+            aria-label="Play movie"
+            title="Play movie"
+            disabled
+          >
+            <svg aria-hidden="true">
+              <use href="#i-play" />
+              <use href="#i-pause" />
+            </svg>
+          </button>
+          <div id="call" role="group" aria-label="Call controls" hidden>
+            <div class="sr" aria-live="polite">
+              <span id="call-title">Call controls</span
+              ><span id="call-status">Camera and microphone are off.</span>
+            </div>
+            <button id="mic" aria-label="Mute mic" title="Mute mic" disabled>
+              <svg aria-hidden="true">
+                <use href="#i-mic" />
+                <use href="#i-mute" />
+              </svg>
+            </button>
+            <button
+              id="cam"
+              aria-label="Camera off"
+              title="Camera off"
+              disabled
+            >
+              <svg aria-hidden="true">
+                <use href="#i-cam" />
+                <use href="#i-camoff" />
+              </svg>
+            </button>
+            <button
+              id="audio-only"
+              aria-label="Audio only"
+              title="Audio only"
+              aria-pressed="false"
+            >
+              <svg aria-hidden="true">
+                <use href="#i-voice" />
+                <use href="#i-headphones" />
+              </svg>
+            </button>
+            <button id="call-btn" aria-label="Join call" title="Join call">
+              <svg aria-hidden="true">
+                <use href="#i-join" />
+                <use href="#i-leave" />
+              </svg>
+            </button>
+          </div>
+          <div id="controls" role="group" aria-label="Playback controls">
+            <input
+              id="seek"
+              type="range"
+              min="0"
+              max="1"
+              step=".05"
+              value="0"
+              aria-label="Seek movie"
+            />
+            <button
+              id="play"
+              aria-label="Play movie"
+              title="Play movie"
+              disabled
+            >
+              <svg aria-hidden="true">
+                <use href="#i-play" />
+                <use href="#i-pause" />
+              </svg>
+            </button>
+            <button
+              id="back"
+              aria-label="Back ten seconds"
+              title="Back ten seconds"
+              disabled
+            >
+              <svg aria-hidden="true"><use href="#i-back" /></svg>
+            </button>
+            <button
+              id="forward"
+              aria-label="Forward ten seconds"
+              title="Forward ten seconds"
+              disabled
+            >
+              <svg aria-hidden="true"><use href="#i-forward" /></svg>
+            </button>
+            <button id="sound" aria-label="Mute movie" title="Mute movie">
+              <svg
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="1.9"
+                fill="none"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 9h4l5-4v14l-5-4H3z" />
+                <path class="waves" d="M16 9q3 3 0 6m3-9q6 6 0 12" />
+                <path class="silent" d="m16 10 5 5m0-5-5 5" />
+              </svg>
+            </button>
+            <div class="times">
+              <time id="elapsed">0:00</time> / <time id="duration">0:00</time>
+            </div>
+            <button
+              id="chat-toggle"
+              aria-label="Room chat"
+              title="Room chat"
+              aria-controls="chat"
+              aria-expanded="false"
+            >
+              <svg aria-hidden="true"><use href="#i-chat" /></svg
+              ><b id="unread" hidden>0</b>
+            </button>
+            <button
+              id="gear"
+              aria-label="Settings"
+              title="Settings"
+              aria-controls="settings"
+              aria-expanded="false"
+            >
+              <svg aria-hidden="true"><use href="#i-gear" /></svg>
+            </button>
+            <button
+              id="full"
+              aria-label="Fullscreen screening room"
+              title="Fullscreen screening room"
+            >
+              <svg aria-hidden="true">
+                <use href="#i-expand" />
+                <use href="#i-shrink" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <aside id="chat" hidden>
+          <div class="row">
+            <h3>Room chat</h3>
+            <button id="chat-close" aria-label="Close chat">
+              <svg aria-hidden="true"><use href="#i-close" /></svg>
+            </button>
+          </div>
+          <ol id="messages" aria-live="polite"></ol>
+          <form id="chat-form">
+            <input
+              id="message"
+              maxlength="2000"
+              placeholder="Write a message"
+              aria-label="Message"
+            /><button class="primary">Send</button>
+          </form>
+        </aside>
+        <div id="shade" hidden></div>
+        <aside id="settings" hidden aria-label="Settings">
+          <div class="row">
+            <h2>Settings</h2>
+            <button
+              id="settings-close"
+              aria-label="Close settings"
+              title="Close settings"
+            >
+              <svg aria-hidden="true"><use href="#i-close" /></svg>
+            </button>
+          </div>
+          <section class="card playback" id="preferences" hidden>
+            <div class="fields">
+              <label>Audio language<select id="audio"></select></label
+              ><label
+                >Subtitles<select id="subs" aria-label="Subtitles"></select
+              ></label>
+            </div>
+            <div class="fields">
+              <label
+                >Movie volume<input
+                  id="movie-volume"
+                  type="range"
+                  min="0"
+                  max="1"
+                  step=".01"
+                  value=".8" /></label
+              ><label
+                >Call volume<input
+                  id="voice-volume"
+                  type="range"
+                  min="0"
+                  max="1"
+                  step=".01"
+                  value="1"
+              /></label>
+            </div>
+          </section>
+          <label id="voice-first"
+            ><input type="checkbox" id="voice-first-check" /> Join calls with
+            audio only</label
+          >
+          <details id="roster">
+            <summary>People <span id="count"></span></summary>
+            <section id="people" hidden>
+              <div id="members"></div>
+              <p id="authority" class="hint"></p>
+            </section>
+          </details>
+          <p class="credit">Cinelink by Ashirwad Upadhyay</p>
+        </aside>
+      </section>
+      <div class="filmline" id="heading">
+        <strong id="film">No movie selected</strong><span id="specs"></span
+        ><button id="quick-share" hidden>Start sharing</button
+        ><span id="role" class="sr">Connecting</span>
+      </div>
+      <section class="card" id="entry">
+        <div class="ticket">
+          <svg aria-hidden="true"><use href="#i-logo" /></svg>
+        </div>
+        <h2 id="entry-title">Join the screening</h2>
+        <p id="welcome">Watch together in a private room.</p>
+        <div id="entry-notice"></div>
+        <form id="join">
+          <label
+            >Your name<input
+              id="name"
+              maxlength="48"
+              required
+              placeholder="Enter your name"
+              autocomplete="given-name" /></label
+          ><label id="pass-label" hidden
+            >Room passphrase<input id="pass" type="password" autocomplete="off"
+          /></label>
+          <p class="hint">
+            Your camera and mic stay off until you join a call.
+          </p>
+          <button class="primary wide">
+            Enter screening room <span aria-hidden="true">→</span>
+          </button>
+        </form>
+        <p class="credit">Created by Ashirwad Upadhyay</p>
+      </section>
+      <details id="host-panel" open hidden>
+        <summary>Host panel</summary>
+        <div class="tools">
+          <div>
+            <button id="browse" class="primary" hidden>Choose movie</button>
+            <section class="card" id="prepare" hidden>
+              <h2>Movie details</h2>
+              <p id="compat" class="hint"></p>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Track</th>
+                    <th>Language</th>
+                    <th>Format</th>
+                  </tr>
+                </thead>
+                <tbody id="tracks"></tbody>
+              </table>
+              <label id="consent-label" hidden
+                ><input id="consent" type="checkbox" /> Convert this video to
+                H.264</label
+              ><button id="prepare-btn" class="primary wide">
+                Start preparation
+              </button>
+            </section>
+          </div>
+          <section class="card" id="share" hidden>
+            <h2>Watch together</h2>
+            <p class="hint" id="share-status">
+              Open a guest link for your partner.
+            </p>
+            <input
+              id="invite"
+              aria-label="Private invite link"
+              readonly
+              hidden
+            />
+            <div class="actions">
+              <button id="share-btn" class="primary">Start sharing</button
+              ><button id="rotate" hidden>New invite</button
+              ><button id="stop-share" hidden>Stop sharing</button>
+            </div>
+          </section>
+        </div>
+      </details>
+    </main>
+    <dialog id="library" aria-labelledby="library-title">
+      <div class="row">
+        <h2 id="library-title">Movie library</h2>
+        <button id="close-library" aria-label="Close library">
+          <svg aria-hidden="true"><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <button id="pick-movie" class="primary wide" hidden>
+        Browse this PC
+      </button>
+      <p id="picker-note" class="hint" role="status" hidden></p>
+      <label>Library folder<select id="roots"></select></label>
+      <div class="row">
+        <strong id="folder"></strong><button id="up">Up a folder</button>
+      </div>
+      <ul id="files"></ul>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

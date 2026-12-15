@@ -1,0 +1,19 @@
+version: 2
+project_name: cinelink
+builds:
+  - id: cinelink
+    main: ./cmd/cinelink
+    binary: cinelink
+    env: [CGO_ENABLED=0]
+    goos: [windows, darwin, linux]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags: ['-s -w {{ if eq .Os "windows" }}-H=windowsgui{{ end }}']
+archives:
+  - formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files: [LICENSE, THIRD_PARTY_NOTICES.txt, README.md, CONTRIBUTING.md, SECURITY.md, docs/*]
+checksum:
+  name_template: checksums.txt
