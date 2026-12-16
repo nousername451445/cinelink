@@ -17,6 +17,7 @@ import (
 )
 
 type Options struct {
+	testRate                                                    float64
 	RetainedRoot                                                string
 	Roots                                                       []string
 	Cache, Passphrase, Tunnel, Public, AdminOrigin, GuestOrigin string
@@ -30,11 +31,14 @@ var nativePicker func() (string, error)
 // A seat can be joined from several tabs sharing one browser cookie.
 // Only the most recently submitted join may reconnect to that seat.
 type seat struct {
-	name string
-	join uint64
+	native bool
+	name   string
+	join   uint64
 }
 
 type App struct {
+	snapshot     pipeline.Snapshot
+	early, trial bool
 	readers      sync.WaitGroup
 	entry        *retained.Entry
 	saved        float64
@@ -85,6 +89,9 @@ func (a *App) stopWork() {
 		a.stage = "stopping"
 	}
 	a.dir = ""
+	a.snapshot = pipeline.Snapshot{}
+	a.early = false
+	a.trial = false
 	a.entry = nil
 	a.keep = false
 	a.saved = 0
@@ -109,6 +116,8 @@ func (a *App) setError(e error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.stage = "error"
+	a.early = false
+	a.trial = false
 	a.problem = e.Error()
 }
 func (a *App) Select(path string, auto bool) error {
@@ -167,6 +176,13 @@ func (a *App) prepare(consent bool, opt Preparation) error {
 	ctx, cancel := context.WithCancel(a.ctx)
 	done := make(chan struct{})
 	a.worker, a.done = cancel, done
+	a.accounts.Lock()
+	defer a.accounts.Unlock()
+	for _, seat := range a.seats {
+		if seat.native {
+			opt.Progressive = false
+		}
+	}
 	a.mu.Lock()
 	if stage == "error" {
 		a.generation++
@@ -174,6 +190,7 @@ func (a *App) prepare(consent bool, opt Preparation) error {
 	a.stage = "preparing"
 	a.problem = ""
 	a.keep = opt.Keep
+	a.trial = opt.Progressive && m.CopyVideo && m.Duration >= 30
 	a.cleared = 0
 	a.progress = pipeline.Progress{Stage: "Checking storage"}
 	a.mu.Unlock()

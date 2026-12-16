@@ -19,6 +19,14 @@ function label(lang: string, title: string) {
   }
   return title && title !== lang ? language + " · " + title : language;
 }
+export function nativePlayback() {
+  return (
+    !!movie.canPlayType("application/vnd.apple.mpegurl") &&
+    (!Hls.isSupported() ||
+      (/AppleWebKit/.test(navigator.userAgent) &&
+        !/Chrome|Chromium|Edg|Android/.test(navigator.userAgent)))
+  );
+}
 export class Player {
   private hls?: Hls;
   private native = false;
@@ -35,15 +43,11 @@ export class Player {
     movie.replaceChildren();
     movie.load();
   }
-  load(m: Movie, generation: number) {
+  load(m: Movie, generation: number, growing = false, pos = 0) {
     this.unload();
     const base = "/hls/" + generation + "/",
       source = base + "master.m3u8";
-    this.native =
-      !!movie.canPlayType("application/vnd.apple.mpegurl") &&
-      (!Hls.isSupported() ||
-        (/AppleWebKit/.test(navigator.userAgent) &&
-          !/Chrome|Chromium|Edg|Android/.test(navigator.userAgent)));
+    this.native = nativePlayback();
     const languages = m.Audio || [],
       captions = m.Subtitles || [];
     audio.replaceChildren();
@@ -120,6 +124,14 @@ export class Player {
     } else if (Hls.isSupported()) {
       const h = (this.hls = new Hls({
         enableWorker: false,
+        ...(growing
+          ? {
+              startPosition: pos,
+              lowLatencyMode: false,
+              liveSyncDurationCount: Math.ceil(m.Duration) + 1,
+              liveMaxLatencyDurationCount: Infinity,
+            }
+          : {}),
         maxBufferLength: 30,
         backBufferLength: 12,
         capLevelToPlayerSize: true,

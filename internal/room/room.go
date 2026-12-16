@@ -41,6 +41,8 @@ type Peer struct {
 	Stop       func()
 }
 type Room struct {
+	available, speed float64
+	growing, hold    bool
 	mu               sync.Mutex
 	changes          chan struct{}
 	settled          float64
@@ -137,6 +139,9 @@ func (r *Room) drop(id string) {
 	delete(r.epoch, id)
 }
 func (r *Room) set(status string, t float64, at int64) {
+	if status != "waiting" {
+		r.hold = false
+	}
 	r.state = State{status, math.Max(0, math.Min(r.duration, t)), at, r.state.Version + 1}
 	if status != "waiting" {
 		r.settled = r.state.MediaTime
@@ -171,6 +176,7 @@ func (r *Room) position(now int64) float64 {
 	return math.Min(r.duration, t)
 }
 func (r *Room) wait(t float64, play bool) {
+	r.hold = play && r.growing && !CanStart(r.duration, r.available, t, r.speed)
 	r.wantPlay = play
 	r.resume = false
 	r.ready = map[string]bool{}
@@ -180,6 +186,8 @@ func (r *Room) Media(duration float64) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.duration = duration
+	r.growing = false
+	r.hold = false
 	r.resume = false
 	r.wantPlay = false
 	r.set("paused", 0, r.now().UnixMilli())
@@ -268,6 +276,10 @@ func (r *Room) Handle(p *Peer, m Message, received int64) {
 			r.wantPlay = false
 			r.set("paused", r.position(now), now)
 		case "seek":
+			if r.growing && m.MediaTime > r.available-6 {
+				r.send(p, Event{"type": "unavailable", "preparedUntil": r.available})
+				return
+			}
 			if !math.IsNaN(m.MediaTime) && !math.IsInf(m.MediaTime, 0) {
 				r.wait(m.MediaTime, r.state.Status == "playing" || r.state.Status == "waiting" && r.wantPlay)
 			}
@@ -308,6 +320,9 @@ func (r *Room) Handle(p *Peer, m Message, received int64) {
 	}
 }
 func (r *Room) release(now int64) {
+	if r.hold {
+		return
+	}
 	if len(r.known) == 0 {
 		r.set("paused", r.state.MediaTime, now)
 		return

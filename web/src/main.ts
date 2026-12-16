@@ -12,7 +12,7 @@ import {
   type Session,
 } from "./ui/dom";
 import { library } from "./ui/library";
-import { Player } from "./player/player";
+import { Player, nativePlayback } from "./player/player";
 import { Sync, type Wire } from "./sync/client";
 import { people } from "./ui/people";
 import { Call, type Members } from "./call/call";
@@ -121,6 +121,8 @@ function onWire(m: Wire) {
     call?.sync("", {});
     el("people").hidden = true;
   }
+  if (m.type === "unavailable")
+    notice("That part is still preparing. Playback has not moved.");
   if (m.type === "media") void refresh();
   if (m.type === "state") {
     const waiting = sync?.state?.status === "waiting";
@@ -153,7 +155,7 @@ function render() {
   const s = session,
     host = s.role === "host",
     m = s.movie,
-    ready = s.stage === "ready",
+    ready = s.delivery?.playable ?? s.stage === "ready",
     prep = s.stage === "preparing";
   el("role").textContent = host ? "Owner" : cohost ? "Co-host" : "Guest";
   el("entry-title").textContent = host
@@ -235,6 +237,30 @@ function render() {
   if (s.error) notice(s.error);
   for (const id of transport)
     (el(id) as HTMLButtonElement).disabled = !signed || !ready;
+  const d = s.delivery;
+  el("job").hidden = !signed || !prep;
+  el("job").textContent = d?.holding
+    ? "Preparing more video…"
+    : d?.trial
+      ? "Prepared " +
+        time(d.preparedUntil) +
+        " of " +
+        time(m?.Duration || 0) +
+        " · " +
+        d.speed.toFixed(2) +
+        "× · " +
+        s.progress.Percent +
+        "%"
+      : s.progress.Stage;
+  input("seek").style.setProperty(
+    "--available",
+    (d && !d.complete ? (100 * d.preparedUntil) / (m?.Duration || 1) : 100) +
+      "%",
+  );
+  button("forward").disabled =
+    !signed ||
+    !ready ||
+    !!(d && !d.complete && movie.currentTime + 16 > d.preparedUntil);
   input("seek").max = String(m?.Duration || 1);
   el("duration").textContent = time(m?.Duration || 0);
   el("specs").textContent = m?.Name
@@ -250,8 +276,11 @@ function render() {
       selectedGeneration = s.generation;
       input("consent").checked = false;
       input("keep-copy").checked = false;
+      input("trial").checked = false;
     }
     if (storage) {
+      el("trial-label").hidden =
+        nativePlayback() || !m?.CopyVideo || m.Duration < 30;
       el("delivery").hidden = ready || prep;
       el("storage-cost").textContent =
         "Allow " +
@@ -262,7 +291,7 @@ function render() {
         storage.quota / 2 ** 30 +
         " GiB, oldest inactive copies removed first).";
       el("saved-note").textContent = storage.note;
-      el("retained-actions").hidden = !(ready && storage.keep);
+      el("retained-actions").hidden = !(s.stage === "ready" && storage.keep);
     }
     roots(s.roots || [], !!s.canPickMovie);
     const invite = s.invite || "",
@@ -345,7 +374,7 @@ function render() {
   }
   if (signed && ready && m && loaded !== s.generation) {
     loaded = s.generation;
-    player.load(m, loaded);
+    player.load(m, loaded, prep, sync?.state?.mediaTime);
   }
   if (!ready && loaded !== -1) {
     loaded = -1;
@@ -395,6 +424,7 @@ el("join").onsubmit = async (e) => {
   try {
     const response = await post("join", {
       name: input("name").value,
+      native: nativePlayback(),
       token,
       passphrase: input("pass").value,
     });
@@ -429,6 +459,7 @@ action("quick-share", () => {
 action("prepare-btn", async () => {
   await post("prepare", {
     keep: input("keep-copy").checked,
+    progressive: input("trial").checked,
     transcode: input("consent").checked,
   });
   await refresh();
@@ -484,11 +515,40 @@ action("rotate", async () => {
   await post("invite", {});
   await refresh();
 });
-const seek = (pos: number) =>
+const seek = (pos: number) => {
+  const d = session.delivery;
+  if (d && !d.complete && pos > d.preparedUntil - 6) {
+    // A background tab can have a throttled session timer. Check the current
+    // window once before rejecting the release of a scrub.
+    const generation = session.generation;
+    void fetch("/api/session")
+      .then((r) => r.json())
+      .then((latest: Session) => {
+        if (
+          latest.generation !== generation ||
+          session.generation !== generation
+        )
+          return;
+        if (
+          latest.delivery?.complete ||
+          (latest.delivery && pos <= latest.delivery.preparedUntil - 6)
+        ) {
+          sync?.command("seek", pos);
+          void refresh();
+          return;
+        }
+        notice("That part is still preparing.");
+        input("seek").value = String(movie.currentTime);
+        paintSeek();
+      })
+      .catch(() => notice("Unable to check preparation."));
+    return;
+  }
   sync?.command(
     "seek",
     Math.max(0, Math.min(session.movie?.Duration || 0, pos)),
   );
+};
 action("play", () => sync?.toggle());
 action("center-play", () => sync?.toggle());
 action("back", () => seek(movie.currentTime - 10));

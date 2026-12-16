@@ -8,10 +8,11 @@ import (
 	"film2gether/internal/probe"
 	"film2gether/internal/proc"
 	"film2gether/internal/retained"
+	"film2gether/internal/room"
 	"time"
 )
 
-type Preparation struct{ Keep, Transcode bool }
+type Preparation struct{ Keep, Transcode, Progressive bool }
 
 func (a *App) runPreparation(ctx context.Context, m probe.Movie, enc string, opt Preparation) error {
 	var dir string
@@ -41,6 +42,12 @@ func (a *App) runPreparation(ctx context.Context, m probe.Movie, enc string, opt
 		}
 	}
 	a.mu.Unlock()
+	if entry != nil {
+		watcher, stop := context.WithCancel(ctx)
+		exited := make(chan struct{})
+		go func() { defer close(exited); a.watchPosition(watcher, entry, m.Duration) }()
+		defer func() { stop(); <-exited }()
+	}
 	update := func(p pipeline.Progress) { a.mu.Lock(); a.progress = p; a.mu.Unlock() }
 	if entry == nil || !entry.Reused {
 		job, cancel := context.WithCancelCause(ctx)
@@ -53,6 +60,7 @@ func (a *App) runPreparation(ctx context.Context, m probe.Movie, enc string, opt
 				case <-job.Done():
 					return
 				case <-tick.C:
+					a.room.Monitor()
 					free, err := proc.Free(dir)
 					if err != nil || free < 64<<20 {
 						cancel(proc.ErrSpace)
@@ -61,7 +69,23 @@ func (a *App) runPreparation(ctx context.Context, m probe.Movie, enc string, opt
 				}
 			}
 		}()
-		e = pipeline.Prepare(job, m, dir, enc, update)
+		flags := pipeline.Options{Pace: a.opt.testRate}
+		if opt.Progressive && m.CopyVideo && m.Duration >= 30 {
+			flags.Publish = func(s pipeline.Snapshot) {
+				if job.Err() != nil {
+					return
+				}
+				a.mu.Lock()
+				a.snapshot = s
+				// Never advertise the tail before FFmpeg exits successfully.
+				if a.early || (!s.Complete && s.Until < m.Duration && a.saved == 0 && room.CanStart(m.Duration, s.Until, 0, s.Speed)) {
+					a.early = true
+					a.room.Window(m.Duration, s.Until, s.Speed, s.Complete)
+				}
+				a.mu.Unlock()
+			}
+		}
+		e = pipeline.Run(job, m, dir, enc, update, flags)
 		if job.Err() != nil {
 			return context.Cause(job)
 		}
@@ -82,22 +106,31 @@ func (a *App) runPreparation(ctx context.Context, m probe.Movie, enc string, opt
 	a.mu.Lock()
 	a.stage = "ready"
 	a.progress = pipeline.Progress{Percent: 100, Stage: "Ready"}
-	a.room.Media(m.Duration)
+	if !a.early {
+		a.room.Media(m.Duration)
+	}
+	a.snapshot = pipeline.Snapshot{}
+	a.early = false
+	a.trial = false
 	a.mu.Unlock()
 	if entry == nil {
 		return nil
 	}
+	<-ctx.Done()
+	return nil
+}
+func (a *App) watchPosition(ctx context.Context, entry *retained.Entry, duration float64) {
 	tick := time.NewTicker(10 * time.Second)
 	defer tick.Stop()
 	for {
 		select {
 		case <-ctx.Done():
-			a.checkpoint(entry, m.Duration)
-			return nil
+			a.checkpoint(entry, duration)
+			return
 		case <-tick.C:
 		case <-a.room.Changes():
 		}
-		a.checkpoint(entry, m.Duration)
+		a.checkpoint(entry, duration)
 	}
 }
 func (a *App) checkpoint(entry *retained.Entry, duration float64) {

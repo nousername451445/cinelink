@@ -21,6 +21,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -67,6 +68,11 @@ func (a *App) Handler(admin bool, ui fs.FS) http.Handler {
 		v := map[string]any{"role": role, "joined": joined, "passphrase": !admin && a.auth.Protected(), "stage": a.stage, "progress": a.progress, "generation": a.generation}
 		if admin || joined {
 			v["movie"] = a.movie
+			end := a.snapshot.Until
+			if a.stage == "ready" {
+				end = a.movie.Duration
+			}
+			v["delivery"] = map[string]any{"playable": a.stage == "ready" || a.early, "complete": a.stage == "ready", "preparedUntil": end, "speed": a.snapshot.Speed, "holding": a.room.Holding(), "trial": a.trial}
 			v["ice"] = a.opt.ICE
 		}
 		if admin {
@@ -83,7 +89,10 @@ func (a *App) Handler(admin bool, ui fs.FS) http.Handler {
 		jsonOut(w, v)
 	})
 	mux.HandleFunc("POST /api/join", func(w http.ResponseWriter, r *http.Request) {
-		var req struct{ Name, Token, Passphrase string }
+		var req struct {
+			Name, Token, Passphrase string
+			Native                  bool
+		}
 		if !body(w, r, &req) {
 			return
 		}
@@ -94,6 +103,13 @@ func (a *App) Handler(admin bool, ui fs.FS) http.Handler {
 		}
 		a.accounts.Lock()
 		defer a.accounts.Unlock()
+		a.mu.RLock()
+		trial := a.trial
+		a.mu.RUnlock()
+		if req.Native && trial {
+			http.Error(w, "Native HLS needs the completed movie. Join again after preparation.", 409)
+			return
+		}
 		session, e := a.auth.Join(admin, req.Token, req.Passphrase, cookie(r, admin))
 		if e != nil {
 			status := 403
@@ -108,7 +124,7 @@ func (a *App) Handler(admin bool, ui fs.FS) http.Handler {
 		}
 		id := a.auth.ID(admin, session)
 		a.nextJoin++
-		a.seats[id] = seat{name: req.Name, join: a.nextJoin}
+		a.seats[id] = seat{name: req.Name, join: a.nextJoin, native: req.Native}
 		a.room.Reserve(id, req.Name)
 		http.SetCookie(w, &http.Cookie{Name: cookieName(admin), Value: session, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: tunnel.Secure(r.Header.Get("Origin"))})
 		jsonOut(w, map[string]any{"ok": true, "join": a.nextJoin})
@@ -157,9 +173,15 @@ func (a *App) Handler(admin bool, ui fs.FS) http.Handler {
 		}
 		file := r.PathValue("file")
 		a.mu.RLock()
-		if a.stage != "ready" || r.PathValue("id") != strconv.Itoa(a.generation) || !asset.MatchString(file) {
+		if (a.stage != "ready" && (!a.early || !a.snapshot.Files[file])) || r.PathValue("id") != strconv.Itoa(a.generation) || !asset.MatchString(file) {
 			a.mu.RUnlock()
 			http.NotFound(w, r)
+			return
+		}
+		if list, ok := a.snapshot.Lists[file]; ok {
+			a.mu.RUnlock()
+			w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
+			http.ServeContent(w, r, file, time.Time{}, strings.NewReader(list))
 			return
 		}
 		root, e := os.OpenRoot(a.dir)

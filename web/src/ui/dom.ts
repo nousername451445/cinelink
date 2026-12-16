@@ -74,6 +74,14 @@ export type Session = {
   joined: boolean;
   passphrase: boolean;
   stage: string;
+  delivery?: {
+    playable: boolean;
+    complete: boolean;
+    preparedUntil: number;
+    speed: number;
+    holding: boolean;
+    trial: boolean;
+  };
   progress: { Percent: number; ETA: number; Stage: string };
   generation: number;
   movie?: Movie;

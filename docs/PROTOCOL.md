@@ -50,3 +50,11 @@ Chat sends `{"v":1,"type":"chat","text":"Ready?"}`. The broadcast contains a `me
 Authenticated **POST /api/participants** accepts `action` and `target` (seat ID). The owner can promote, demote or remove a guest. A co-host may only remove an ordinary guest. Removal changes the invite and leaves other sessions intact. The room does not record signal or call media. Audio language, subtitles, device controls and volume stay local.
 
 Clients must bound requests. The server accepts frames up to 64 KiB, limits signaling payloads to 60 KiB and disconnects a socket exceeding its message budget. An unsupported protocol version closes the socket. Unknown v1 message types are ignored.
+
+## Incremental delivery (opt in)
+
+The host POSTs /api/prepare with boolean transcode, keep and progressive choices. GET /api/session separates stage (job status) from delivery.playable, complete, preparedUntil in seconds, trial, speed (conservative media seconds per second) and holding. Use movie.Duration for the timeline. Progress never increments the room version. The host-only storage object describes the estimate, quota, location, reuse status and bookmark. POST /api/storage accepts the current generation and an action of resume, restart, clear or delete. Cached artifacts contain no room credentials.
+
+A media event triggers refresh. Keep the player mounted for the same generation through completion. An unprepared seek is declined with {"v":1,"type":"unavailable","preparedUntil":42} to the sender. Stay at least six seconds inside the available range. With seven seconds left the room enters waiting. Recovery requires twelve seconds plus any predicted production deficit, then a new versioned readiness barrier. A client reporting native=true on join before preparation selects completed playback for the room. Mid-job native joins must retry after completion.
+
+Only committed names for this generation can be fetched. Playlist responses use no-store. The experimental EVENT path retains full history and appends ENDLIST only on successful producer exit. See [FFmpeg HLS](https://ffmpeg.org/ffmpeg-formats.html#hls-2) and [RFC 8216](https://www.rfc-editor.org/rfc/rfc8216#section-6.2.1).

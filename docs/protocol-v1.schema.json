@@ -534,6 +534,27 @@
         "type"
       ],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "unavailable"
+        },
+        "preparedUntil": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "preparedUntil"
+      ],
+      "additionalProperties": false
     }
   ]
 }
