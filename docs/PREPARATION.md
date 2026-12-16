@@ -18,7 +18,7 @@ Both generated fresh packages. OS caches were not flushed. Directory samples eve
 ## Remaining checks
 
 - [x] Complete retention and bookmarks. TestRetainedScreening on 21 s synthetic media took 3.91 s cold, 76 ms to reopen after probing, and 2.47 s for temporary generation. The test reopens after an unacknowledged seek, rejects stale credentials, clears the bookmark, deletes the copy and checks opt-out cleanup. TestStore checks writer exclusion, crash debris, changed inputs, corruption and eviction. One retained screening per OS user at a time. All inputs are read for validation. A different browser origin cannot transfer preferences.
-- [ ] Incremental Original publication
+- [x] Incremental Original prototype. TestEvent decoded a committed first frame before FFmpeg ended, checked append-only snapshots and decoded final video and both audio renditions. The intentionally paced 48 s test completed the pipeline in 20.32 s here. Run go test -v ./internal/pipeline -run TestEvent. Not evidence for a production start time. Remaining coverage includes VFR, gaps and uncommon GOPs.
 - [ ] Room and growing playback
 - [ ] Data Saver
 - [ ] Interrupted preparation and field verification
