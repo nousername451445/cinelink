@@ -129,3 +129,13 @@ npm run e2e
 The integration test generates a synthetic video with seven-second keyframes, two tones and timed captions. It decodes the finished renditions, compares playlist durations, inspects encoded packet times and checks process cleanup. Browser tests cover two viewers, a full five-person room, moderation and reconnects. Set `FILM2GETHER_BROWSER` to an installed Chromium-family executable to use that browser for E2E. [Contributor guide](CONTRIBUTING.md)
 
 [Verification record](docs/VERIFICATION.md) · [Help with playback and calls](docs/TROUBLESHOOTING.md) · [Security reports](SECURITY.md) · [MIT license](LICENSE)
+
+## Star History
+
+<a href="https://www.star-history.com/?repos=nousername451445%2Ffilm2gether&type=date&legend=top-left">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=nousername451445/film2gether&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=nousername451445/film2gether&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=nousername451445/film2gether&type=date&legend=top-left" />
+ </picture>
+</a>
