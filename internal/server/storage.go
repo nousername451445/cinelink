@@ -168,6 +168,9 @@ func (a *App) checkpoint(entry *retained.Entry, duration float64) {
 	if pos <= 0 || version <= a.cleared {
 		return
 	}
+	a.mu.Lock()
+	a.saved = 0
+	a.mu.Unlock()
 	if pos >= duration-.25 {
 		pos = 0
 	}

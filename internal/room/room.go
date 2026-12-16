@@ -176,6 +176,9 @@ func (r *Room) position(now int64) float64 {
 	return math.Min(r.duration, t)
 }
 func (r *Room) wait(t float64, play bool) {
+	if r.state.Status == "playing" {
+		r.settled = r.position(r.now().UnixMilli())
+	}
 	r.hold = play && r.growing && !CanStart(r.duration, r.available, t, r.speed)
 	r.wantPlay = play
 	r.resume = false

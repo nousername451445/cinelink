@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"film2gether/internal/probe"
 	"film2gether/internal/proc"
@@ -131,6 +132,16 @@ func bounds(ctx context.Context, dir, kind string) (float64, float64, error) {
 }
 func validateSaver(ctx context.Context, m probe.Movie, dir, worker string) (Saver, error) {
 	var empty Saver
+	var output proc.Limit
+	output.Max = 128 << 10
+	var meta struct{ Streams []probe.Track }
+	if err := proc.Run(ctx, worker, "ffprobe", []string{"-v", "error", "-protocol_whitelist", "file,crypto,data", "-select_streams", "v:0", "-show_entries", "stream=codec_name,width,height,pix_fmt", "-of", "json", filepath.Join(worker, "saver.m3u8")}, true, &output, nil); err != nil || json.Unmarshal(output.Data, &meta) != nil || len(meta.Streams) != 1 {
+		return empty, errors.New("invalid scaled media")
+	}
+	track := meta.Streams[0]
+	if track.Codec != "h264" || track.Pixel != "yuv420p" || track.Width < 2 || track.Height < 2 || track.Width > min(1280, m.Video.Width) || track.Height > min(720, m.Video.Height) {
+		return empty, errors.New("unsupported scaled output")
+	}
 	input, e := os.ReadFile(filepath.Join(worker, "saver.mp4"))
 	if e != nil {
 		return empty, e
@@ -184,6 +195,9 @@ func validateSaver(ctx context.Context, m probe.Movie, dir, worker string) (Save
 	return Saver{Original: orig, Reduced: small}, nil
 }
 func PreparePair(ctx context.Context, m probe.Movie, dir string, update func(Progress)) (Saver, error) {
+	return preparePair(ctx, m, dir, update, EncodeSaver)
+}
+func preparePair(ctx context.Context, m probe.Movie, dir string, update func(Progress), encode func(context.Context, probe.Movie, string) (string, error)) (Saver, error) {
 	if reason := SaverReason(m); reason != "" {
 		return Saver{}, errors.New(reason)
 	}
@@ -204,7 +218,7 @@ func PreparePair(ctx context.Context, m probe.Movie, dir string, update func(Pro
 	var enc string
 	var secondary error
 	done := make(chan struct{})
-	go func() { defer close(done); enc, secondary = EncodeSaver(job, m, worker) }()
+	go func() { defer close(done); enc, secondary = encode(job, m, worker) }()
 	if e = Prepare(job, m, dir, "", update); e != nil {
 		cancel()
 		<-done

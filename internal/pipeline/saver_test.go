@@ -1,6 +1,8 @@
 package pipeline
 
 import (
+	"context"
+	"errors"
 	"film2gether/internal/probe"
 	"os"
 	"os/exec"
@@ -38,6 +40,16 @@ func TestSaver(t *testing.T) {
 		if e != nil || strings.Count(string(b), "TYPE=AUDIO,") != 2 || !strings.Contains(string(b), "sub0.m3u8") {
 			t.Fatal("shared tracks", e)
 		}
+	}
+	fallback := t.TempDir()
+	failed, err := preparePair(t.Context(), m, fallback, func(Progress) {}, func(context.Context, probe.Movie, string) (string, error) {
+		return "", errors.New("simulated unavailable device")
+	})
+	if err != nil || failed.Warning == "" || failed.Reduced != 0 || failed.Original != s.Original {
+		t.Fatal("primary not preserved", failed, err)
+	}
+	if _, err = os.Stat(filepath.Join(fallback, "lite.m3u8")); !os.IsNotExist(err) {
+		t.Fatal("advertised failed stream")
 	}
 	for _, pos := range []string{"0", "6", "12"} {
 		c := exec.Command("ffmpeg", "-nostdin", "-v", "error", "-xerror", "-ss", pos, "-i", "saver.m3u8", "-frames:v", "1", "-f", "null", "-")
