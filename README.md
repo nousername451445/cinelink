@@ -10,7 +10,23 @@ Created by **[Ashirwad Upadhyay](https://github.com/nousername451445)** · [Comp
 
 Watch a local movie together in up to five browsers. Everyone shares the same timeline and chooses their own audio, subtitles and volume. One person can listen in Hindi while another watches with English captions. Chat and video calls stay inside the player, including in fullscreen.
 
-![Cinelink host screen with a name field and a button to enter the screening room](docs/lobby.png)
+## Watch Cinelink in 70 seconds
+
+See a laptop and a phone share playback while each viewer chooses their own audio and subtitles.
+
+<details>
+<summary>Demo chapters</summary>
+
+| Time | What happens |
+| --- | --- |
+| 0:04 | The host chooses and prepares a movie. |
+| 0:16 | Guests join with a private browser link. |
+| 0:27 | Seeking on the laptop moves both players ahead. |
+| 0:34 | The phone switches to Tamil and the laptop switches to Hindi. |
+| 0:45 | A viewer uses English subtitles and adjusts movie and call volume separately. |
+| 0:54 | The call controls and room chat stay inside the player. |
+
+</details>
 
 ## Why I built Cinelink
 
