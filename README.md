@@ -14,7 +14,7 @@ Watch a local movie together in up to five browsers. Everyone shares the same ti
 
 ## Watch FILM2GETHER in 70 seconds
 
-Recorded with Cinelink 2.1.1 before the rename. See a laptop and a phone share playback while each viewer chooses their own audio and subtitles.
+Watch the same scene on a laptop and a phone. The phone switches to Tamil while the laptop plays in Hindi, and both follow the same timeline.
 
 https://github.com/user-attachments/assets/7e683559-e430-4e4d-b2ee-cee0fb60aecf
 
