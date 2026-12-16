@@ -16,7 +16,7 @@ Watch a local movie together in up to five browsers. Everyone shares the same ti
 
 Watch the same scene on a laptop and a phone. The phone switches to Tamil while the laptop plays in Hindi, and both follow the same timeline.
 
-https://github.com/user-attachments/assets/7e683559-e430-4e4d-b2ee-cee0fb60aecf
+https://github.com/user-attachments/assets/23219010-1b36-49bc-8493-116aa99d18f4
 
 <details>
 <summary>Demo chapters</summary>
