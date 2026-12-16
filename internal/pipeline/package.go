@@ -1,8 +1,8 @@
 package pipeline
 
 import (
-	"film2gether/internal/probe"
 	"context"
+	"film2gether/internal/probe"
 	"fmt"
 	"math"
 	"os"

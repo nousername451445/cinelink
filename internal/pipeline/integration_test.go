@@ -1,9 +1,9 @@
 package pipeline
 
 import (
-	"film2gether/internal/probe"
 	"context"
 	"encoding/json"
+	"film2gether/internal/probe"
 	"math"
 	"os"
 	"os/exec"

@@ -1,11 +1,11 @@
 package probe
 
 import (
-	"film2gether/internal/config"
-	"film2gether/internal/proc"
 	"context"
 	"encoding/json"
 	"errors"
+	"film2gether/internal/config"
+	"film2gether/internal/proc"
 	"fmt"
 	"math"
 	"os"

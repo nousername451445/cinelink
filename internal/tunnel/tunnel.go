@@ -2,10 +2,10 @@ package tunnel
 
 import (
 	"bufio"
-	"film2gether/internal/proc"
 	"context"
 	"encoding/json"
 	"errors"
+	"film2gether/internal/proc"
 	"fmt"
 	"io"
 	"net/url"

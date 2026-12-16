@@ -2,10 +2,10 @@ package pipeline
 
 import (
 	"bufio"
-	"film2gether/internal/probe"
-	"film2gether/internal/proc"
 	"context"
 	"errors"
+	"film2gether/internal/probe"
+	"film2gether/internal/proc"
 	"fmt"
 	"io"
 	"math"

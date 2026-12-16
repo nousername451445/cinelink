@@ -1,13 +1,13 @@
 package server
 
 import (
+	"encoding/json"
+	"errors"
 	"film2gether/internal/auth"
 	"film2gether/internal/config"
 	"film2gether/internal/room"
 	"film2gether/internal/tunnel"
 	"film2gether/internal/ws"
-	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"io/fs"

@@ -1,9 +1,9 @@
 package ws
 
 import (
-	"film2gether/internal/room"
 	"context"
 	"encoding/json"
+	"film2gether/internal/room"
 	"github.com/coder/websocket"
 	"net/http"
 	"time"
