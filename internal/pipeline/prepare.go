@@ -2,8 +2,8 @@ package pipeline
 
 import (
 	"bufio"
-	"cinelink/internal/probe"
-	"cinelink/internal/proc"
+	"film2gether/internal/probe"
+	"film2gether/internal/proc"
 	"context"
 	"errors"
 	"fmt"

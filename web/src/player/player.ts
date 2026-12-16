@@ -1,3 +1,4 @@
+import { preference } from "./preferences";
 import Hls from "hls.js";
 import { movie, select, notice, type Movie } from "../ui/dom";
 type NativeAudio = { enabled: boolean; language: string; label: string };
@@ -64,14 +65,12 @@ export class Player {
         movie.append(track);
       }
     });
-    const ai = languages.findIndex(
-      (t) => t.Language === localStorage.getItem("cinelink.audio"),
-    );
+    const savedAudio = preference(localStorage, "audio");
+    const savedSubs = preference(localStorage, "subtitles");
+    const ai = languages.findIndex((t) => t.Language === savedAudio);
     audio.value = String(ai < 0 ? (languages.length ? 0 : -1) : ai);
     const si = captions.findIndex(
-      (t) =>
-        t.Supported &&
-        t.Language === localStorage.getItem("cinelink.subtitles"),
+      (t) => t.Supported && t.Language === savedSubs,
     );
     subs.value = si < 0 ? "off" : String(si);
     const applyAudio = () => {
@@ -96,14 +95,14 @@ export class Player {
     };
     audio.onchange = () => {
       localStorage.setItem(
-        "cinelink.audio",
+        "film2gether.audio",
         languages[Number(audio.value)].Language,
       );
       applyAudio();
     };
     subs.onchange = () => {
       localStorage.setItem(
-        "cinelink.subtitles",
+        "film2gether.subtitles",
         captions[Number(subs.value)]?.Language || "off",
       );
       applySubs();

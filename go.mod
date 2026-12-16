@@ -1,4 +1,4 @@
-module cinelink
+module film2gether
 
 go 1.27.5
 

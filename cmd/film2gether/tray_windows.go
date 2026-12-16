@@ -100,7 +100,7 @@ func (t *tray) loop(started chan<- error) {
 	}
 	cursor, _, _ := user.NewProc("LoadCursorW").Call(0, 32512)
 	instance, _, _ := windows.NewLazySystemDLL("kernel32.dll").NewProc("GetModuleHandleW").Call(0)
-	class := windowClass{callback: windowProc, instance: instance, icon: icon, cursor: cursor, background: 16, name: wide("CinelinkTrayWindow")}
+	class := windowClass{callback: windowProc, instance: instance, icon: icon, cursor: cursor, background: 16, name: wide("FILM2GETHERTrayWindow")}
 	atom, _, err := user.NewProc("RegisterClassW").Call(uintptr(unsafe.Pointer(&class)))
 	if atom == 0 {
 		started <- fmt.Errorf("Cannot register the desktop window: %w", err)
@@ -109,16 +109,16 @@ func (t *tray) loop(started chan<- error) {
 	create := user.NewProc("CreateWindowExW")
 	width, _, _ := user.NewProc("GetSystemMetrics").Call(0)
 	height, _, _ := user.NewProc("GetSystemMetrics").Call(1)
-	hwnd, _, err := create.Call(0, atom, uintptr(unsafe.Pointer(wide("Cinelink "+version))), 0x00c80000, (width-460)/2, (height-148)/2, 460, 148, 0, 0, instance, 0)
+	hwnd, _, err := create.Call(0, atom, uintptr(unsafe.Pointer(wide("FILM2GETHER "+version))), 0x00c80000, (width-460)/2, (height-148)/2, 460, 148, 0, 0, instance, 0)
 	if hwnd == 0 {
 		started <- fmt.Errorf("Cannot create the desktop window: %w", err)
 		return
 	}
 	t.hwnd = hwnd
-	t.label, _, _ = create.Call(0, uintptr(unsafe.Pointer(wide("STATIC"))), uintptr(unsafe.Pointer(wide("Starting Cinelink…"))), 0x50000001, 6, 22, 430, 40, hwnd, 0, instance, 0)
-	t.button, _, _ = create.Call(0, uintptr(unsafe.Pointer(wide("BUTTON"))), uintptr(unsafe.Pointer(wide("Open Cinelink"))), 0x40010000, 132, 62, 180, 32, hwnd, 1, instance, 0)
+	t.label, _, _ = create.Call(0, uintptr(unsafe.Pointer(wide("STATIC"))), uintptr(unsafe.Pointer(wide("Starting FILM2GETHER…"))), 0x50000001, 6, 22, 430, 40, hwnd, 0, instance, 0)
+	t.button, _, _ = create.Call(0, uintptr(unsafe.Pointer(wide("BUTTON"))), uintptr(unsafe.Pointer(wide("Open FILM2GETHER"))), 0x40010000, 132, 62, 180, 32, hwnd, 1, instance, 0)
 	t.icon = notification{size: uint32(unsafe.Sizeof(t.icon)), hwnd: hwnd, id: 1, flags: 7, callback: trayEvent, icon: icon}
-	tip, _ := windows.UTF16FromString("Cinelink " + version + " • Right-click for options")
+	tip, _ := windows.UTF16FromString("FILM2GETHER " + version + " • Right-click for options")
 	copy(t.icon.tip[:], tip)
 	t.restart, _, _ = user.NewProc("RegisterWindowMessageW").Call(uintptr(unsafe.Pointer(wide("TaskbarCreated"))))
 	user.NewProc("SetTimer").Call(hwnd, 1, 400, 0)
@@ -145,10 +145,10 @@ func (t *tray) menu(url string, stopShare func()) {
 	}
 	defer user.NewProc("DestroyMenu").Call(menu)
 	appendItem := user.NewProc("AppendMenuW")
-	appendItem.Call(menu, 0, 1, uintptr(unsafe.Pointer(wide("Open Cinelink"))))
+	appendItem.Call(menu, 0, 1, uintptr(unsafe.Pointer(wide("Open FILM2GETHER"))))
 	appendItem.Call(menu, 0, 2, uintptr(unsafe.Pointer(wide("Stop sharing"))))
 	appendItem.Call(menu, 0x800, 0, 0)
-	appendItem.Call(menu, 0, 3, uintptr(unsafe.Pointer(wide("Exit Cinelink"))))
+	appendItem.Call(menu, 0, 3, uintptr(unsafe.Pointer(wide("Exit FILM2GETHER"))))
 	var p point
 	user.NewProc("GetCursorPos").Call(uintptr(unsafe.Pointer(&p)))
 	user.NewProc("SetForegroundWindow").Call(t.hwnd)
@@ -214,7 +214,7 @@ func dispatch(hwnd, id, w, l uintptr) uintptr {
 				if t.added {
 					showWindow.Call(hwnd, 0)
 				} else {
-					user.NewProc("SetWindowTextW").Call(t.label, uintptr(unsafe.Pointer(wide("Cinelink is running. Close this window to exit."))))
+					user.NewProc("SetWindowTextW").Call(t.label, uintptr(unsafe.Pointer(wide("FILM2GETHER is running. Close this window to exit."))))
 					showWindow.Call(t.button, 5)
 					showWindow.Call(hwnd, 5)
 				}

@@ -146,7 +146,7 @@ func (b Bundle) download(ctx context.Context, path string, report func(int64)) e
 		return closeErr
 	}
 	if n != b.Size || fmt.Sprintf("%x", h.Sum(nil)) != b.Digest {
-		return errors.New("The download was incomplete or changed. Check for a newer Cinelink release.")
+		return errors.New("The download was incomplete or changed. Check for a newer FILM2GETHER release.")
 	}
 	return nil
 }

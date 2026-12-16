@@ -4,8 +4,8 @@ test("two seats watch, switch tracks, chat, call, reconnect and revoke", async (
   browser,
   page: host,
 }) => {
-  const localTLS = process.env.CINELINK_TEST_TLS === "1";
-  if (process.env.CINELINK_TEST_TUNNEL) test.setTimeout(210000);
+  const localTLS = process.env.FILM2GETHER_TEST_TLS === "1";
+  if (process.env.FILM2GETHER_TEST_TUNNEL) test.setTimeout(210000);
   const guestContext = await browser.newContext({
     ignoreHTTPSErrors: localTLS,
     permissions: ["camera", "microphone"],
@@ -56,7 +56,7 @@ test("two seats watch, switch tracks, chat, call, reconnect and revoke", async (
       (r) =>
         new URL(r.url()).pathname === "/api/tunnel" &&
         r.request().method() === "POST",
-      { timeout: process.env.CINELINK_TEST_TUNNEL ? 135000 : 45000 },
+      { timeout: process.env.FILM2GETHER_TEST_TUNNEL ? 135000 : 45000 },
     ),
     host.locator("#quick-share").click(),
   ]);
@@ -67,7 +67,7 @@ test("two seats watch, switch tracks, chat, call, reconnect and revoke", async (
   if (localTLS)
     expect(origin).toBe(
       "https://127.0.0.1:" +
-        (Number(process.env.CINELINK_TEST_PORT || 17890) + 1),
+        (Number(process.env.FILM2GETHER_TEST_PORT || 17890) + 1),
     );
   if (protocol === "https:") {
     // Browser DNS and the tunnel route may lag the provider's URL announcement.
@@ -93,7 +93,7 @@ test("two seats watch, switch tracks, chat, call, reconnect and revoke", async (
   await expect(guest.locator("#preferences")).toBeVisible({ timeout: 20000 });
   if (protocol === "https:") {
     const cookie = (await guestContext.cookies(origin)).find(
-      (c) => c.name === "cinelink_guest",
+      (c) => c.name === "film2gether_guest",
     );
     expect(cookie?.secure).toBe(true);
     expect(cookie?.httpOnly).toBe(true);
@@ -190,7 +190,7 @@ test("two seats watch, switch tracks, chat, call, reconnect and revoke", async (
   await expect(guest.locator("#remote")).toHaveJSProperty("volume", 0.65);
   await expect(host.locator("#movie")).toHaveJSProperty("volume", 0.8);
   await expect(host.locator("#remote")).toHaveJSProperty("volume", 1);
-  if (process.env.CINELINK_TEST_RELAY === "1") {
+  if (process.env.FILM2GETHER_TEST_RELAY === "1") {
     for (const page of [host, guest])
       await expect(page.locator("#call-title")).toContainText("relayed");
   }

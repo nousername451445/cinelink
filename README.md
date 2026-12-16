@@ -1,18 +1,20 @@
-# Cinelink
+# FILM2GETHER
 
-[![Download Cinelink 2.1.1 for Windows x64](docs/download.svg)](https://github.com/nousername451445/cinelink/releases/download/v2.1.1/Cinelink-Setup-2.1.1-x64.exe)
+Formerly **Cinelink**. [Upgrading from Cinelink](docs/SETUP.md#upgrading-from-cinelink)
 
-[Portable Windows x64](https://github.com/nousername451445/cinelink/releases/download/v2.1.1/Cinelink-Portable-2.1.1-x64.zip) · [Windows ARM64, macOS, Linux and latest release](https://github.com/nousername451445/cinelink/releases/latest) · [SHA-256 checksums](https://github.com/nousername451445/cinelink/releases/download/v2.1.1/Cinelink-2.1.1-SHA256.txt)
+[![Download FILM2GETHER 2.2.0 for Windows x64](docs/download.svg)](https://github.com/nousername451445/film2gether/releases/download/v2.2.0/FILM2GETHER-Setup-2.2.0-x64.exe)
+
+[Portable Windows x64](https://github.com/nousername451445/film2gether/releases/download/v2.2.0/FILM2GETHER-Portable-2.2.0-x64.zip) · [Windows ARM64, macOS, Linux and latest release](https://github.com/nousername451445/film2gether/releases/latest) · [SHA-256 checksums](https://github.com/nousername451445/film2gether/releases/download/v2.2.0/FILM2GETHER-2.2.0-SHA256.txt)
 
 Only the host needs a download. Guests open an invite in their browser. Windows builds are unsigned and may trigger an unknown-publisher warning. [Check your download](docs/SETUP.md#verify-a-windows-download).
 
-Created by **[Ashirwad Upadhyay](https://github.com/nousername451445)** · [Complete project guide](docs/Cinelink-Guide.txt) · [Changelog](CHANGELOG.md)
+Created by **[Ashirwad Upadhyay](https://github.com/nousername451445)** · [Complete project guide](docs/FILM2GETHER-Guide.txt) · [Changelog](CHANGELOG.md)
 
 Watch a local movie together in up to five browsers. Everyone shares the same timeline and chooses their own audio, subtitles and volume. One person can listen in Hindi while another watches with English captions. Chat and video calls stay inside the player, including in fullscreen.
 
-## Watch Cinelink in 70 seconds
+## Watch FILM2GETHER in 70 seconds
 
-See a laptop and a phone share playback while each viewer chooses their own audio and subtitles.
+Recorded with Cinelink 2.1.1 before the rename. See a laptop and a phone share playback while each viewer chooses their own audio and subtitles.
 
 https://github.com/user-attachments/assets/7e683559-e430-4e4d-b2ee-cee0fb60aecf
 
@@ -30,9 +32,9 @@ https://github.com/user-attachments/assets/7e683559-e430-4e4d-b2ee-cee0fb60aecf
 
 </details>
 
-## Why I built Cinelink
+## Why I built FILM2GETHER
 
-I wanted to watch a movie with someone far away, even when we preferred different languages. Sharing my screen would give both of us the same soundtrack. Cinelink shares the playback position and lets each viewer pick their own tracks. My first tests used a laptop and phone on Wi-Fi, then a phone on mobile data and a viewer in another city.
+I wanted to watch a movie with someone far away, even when we preferred different languages. Sharing my screen would give both of us the same soundtrack. FILM2GETHER shares the playback position and lets each viewer pick their own tracks. My first tests used a laptop and phone on Wi-Fi, then a phone on mobile data and a viewer in another city.
 
 I defined the product requirements, directed development and tested the experience across devices and networks. I used AI coding assistants for implementation, debugging and documentation. The [verification record](docs/VERIFICATION.md) describes the automated tests and their limits.
 
@@ -42,7 +44,7 @@ I defined the product requirements, directed development and tested the experien
 
 **Guests** open the complete private link in a browser, type a name and enter the room. Camera and microphone access are optional. On a phone, turn the device sideways for a larger picture.
 
-**The host** runs Cinelink on a computer, chooses a movie and keeps the computer awake. Cinelink prepares a temporary copy locally before playback. Allow space for the prepared movie and at least 10% headroom. A two-hour movie at 8 Mbps uses about 7.2 GB before extra soundtracks and overhead.
+**The host** runs FILM2GETHER on a computer, chooses a movie and keeps the computer awake. FILM2GETHER prepares a temporary copy locally before playback. Allow space for the prepared movie and at least 10% headroom. A two-hour movie at 8 Mbps uses about 7.2 GB before extra soundtracks and overhead.
 
 | Host computer | Choose from the release assets |
 | --- | --- |
@@ -53,9 +55,9 @@ I defined the product requirements, directed development and tested the experien
 
 ### Windows
 
-Run Setup and use the desktop or Start menu shortcut. For the portable version, extract the ZIP and open **Cinelink.exe**.
+Run Setup and use the desktop or Start menu shortcut. For the portable version, extract the ZIP and open **FILM2GETHER.exe**.
 
-Approve any missing tools on first launch (up to 175 MB). Cinelink opens your default browser. Enter your name, choose a movie, prepare it and select **Start sharing → Copy invite**. Send guests the full invitation. A 127.0.0.1 address opens the host page only on your computer.
+Approve any missing tools on first launch (up to 175 MB). FILM2GETHER opens your default browser. Enter your name, choose a movie, prepare it and select **Start sharing → Copy invite**. Send guests the full invitation. A 127.0.0.1 address opens the host page only on your computer.
 
 Right-click the blue play icon in the Windows notification area to reopen the room, stop sharing or exit. Closing the browser tab leaves the server running. Launching the app again reopens the existing room. See [Windows setup](docs/SETUP.md) for downloads and removal.
 
@@ -65,15 +67,15 @@ Right-click the blue play icon in the Windows notification area to reopen the ro
 2. Run the binary with a movie, or give it a library folder.
 
    ```sh
-   ./cinelink "/path/to/Movie.mkv"
-   ./cinelink --library "/path/to/Movies"
+   ./film2gether "/path/to/Movie.mkv"
+   ./film2gether --library "/path/to/Movies"
    ```
 
 3. Open the host URL printed in the terminal, normally `http://127.0.0.1:7890`. Enter your name. A compatible command-line movie prepares automatically. For a library selection, review **Movie details** and click **Start preparation**.
 4. Click **Start sharing**, then **Copy invite**. Share the same link privately with up to four guests. They enter a name and click **Enter screening room**. Anyone can click **Play** when the film is ready.
 5. Click **Join call** to enable the microphone and camera. For voice alone, choose **Audio only** first. Close the room with Ctrl+C in the host terminal.
 
-The host runs a single Cinelink executable with an embedded browser client. FFmpeg, FFprobe and the selected tunnel agent are external programs. The guest installs nothing. Cinelink has no account system or application telemetry. Internet access without port forwarding uses an external tunnel provider. A self-managed reverse proxy or private network can supply the guest origin. [Setup guide](docs/SETUP.md)
+The host runs a single FILM2GETHER executable with an embedded browser client. FFmpeg, FFprobe and the selected tunnel agent are external programs. The guest installs nothing. FILM2GETHER has no account system or application telemetry. Internet access without port forwarding uses an external tunnel provider. A self-managed reverse proxy or private network can supply the guest origin. [Setup guide](docs/SETUP.md)
 
 ## Watch together
 
@@ -108,11 +110,11 @@ Use Go 1.27.5, Node 24 with npm, and Python 3 for generated integration fixtures
 ```sh
 npm --prefix web ci
 npm --prefix web run build
-go build -trimpath -o bin/cinelink ./cmd/cinelink
-./bin/cinelink --help
+go build -trimpath -o bin/film2gether ./cmd/film2gether
+./bin/film2gether --help
 ```
 
-On Windows use `-o bin/cinelink.exe`. The web build must precede Go compilation because the executable embeds its output. A release archive pairs the binary with its license and third-party notices. The versioned GoReleaser configuration targets Windows, macOS and Linux on amd64 and arm64.
+On Windows use `-o bin/film2gether.exe`. The web build must precede Go compilation because the executable embeds its output. A release archive pairs the binary with its license and third-party notices. The versioned GoReleaser configuration targets Windows, macOS and Linux on amd64 and arm64.
 
 ## Tests
 
@@ -124,6 +126,6 @@ npx playwright install chromium
 npm run e2e
 ```
 
-The integration test generates a synthetic video with seven-second keyframes, two tones and timed captions. It decodes the finished renditions, compares playlist durations, inspects encoded packet times and checks process cleanup. Browser tests cover two viewers, a full five-person room, moderation and reconnects. Set `CINELINK_BROWSER` to an installed Chromium-family executable to use that browser for E2E. [Contributor guide](CONTRIBUTING.md)
+The integration test generates a synthetic video with seven-second keyframes, two tones and timed captions. It decodes the finished renditions, compares playlist durations, inspects encoded packet times and checks process cleanup. Browser tests cover two viewers, a full five-person room, moderation and reconnects. Set `FILM2GETHER_BROWSER` to an installed Chromium-family executable to use that browser for E2E. [Contributor guide](CONTRIBUTING.md)
 
 [Verification record](docs/VERIFICATION.md) · [Help with playback and calls](docs/TROUBLESHOOTING.md) · [Security reports](SECURITY.md) · [MIT license](LICENSE)

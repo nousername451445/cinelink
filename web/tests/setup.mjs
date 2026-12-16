@@ -3,9 +3,9 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 export default async function setup() {
-  const port = Number(process.env.CINELINK_TEST_PORT || 17890);
-  const tunnel = process.env.CINELINK_TEST_TUNNEL || "none";
-  const tls = process.env.CINELINK_TEST_TLS === "1";
+  const port = Number(process.env.FILM2GETHER_TEST_PORT || 17890);
+  const tunnel = process.env.FILM2GETHER_TEST_TUNNEL || "none";
+  const tls = process.env.FILM2GETHER_TEST_TLS === "1";
   if (tls && tunnel !== "none")
     throw Error("Local TLS and external tunnel tests must run separately");
   const parent = resolve("../.local/e2e");
@@ -50,7 +50,7 @@ export default async function setup() {
     throw error;
   }
   const bin = resolve(
-    "../bin/cinelink" + (process.platform === "win32" ? ".exe" : ""),
+    "../bin/film2gether" + (process.platform === "win32" ? ".exe" : ""),
   );
   const server = spawn(
     bin,
@@ -75,7 +75,7 @@ export default async function setup() {
     server.once("exit", resolve);
     server.once("error", resolve);
   });
-  process.env.CINELINK_TEST_PID = String(server.pid);
+  process.env.FILM2GETHER_TEST_PID = String(server.pid);
   const cleanup = async () => {
     if (server.exitCode === null) server.kill();
     await exited;

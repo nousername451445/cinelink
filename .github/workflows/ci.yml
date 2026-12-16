@@ -27,15 +27,15 @@ jobs:
       - run: sh packaging/windows/build.sh
       - run: test -z "$(gofmt -l cmd internal web/embed.go)"
       - run: go test -race ./...
-      - run: go build -trimpath -o bin/cinelink ./cmd/cinelink
+      - run: go build -trimpath -o bin/film2gether ./cmd/film2gether
       - run: npx playwright install --with-deps chromium
         working-directory: web
       - run: npm --prefix web run e2e
         env:
-          CINELINK_TEST_TLS: "1"
+          FILM2GETHER_TEST_TLS: "1"
       - name: Check version tag
         if: startsWith(github.ref, 'refs/tags/')
-        run: test "$GITHUB_REF_NAME" = "v$(cat cmd/cinelink/VERSION)"
+        run: test "$GITHUB_REF_NAME" = "v$(cat cmd/film2gether/VERSION)"
       - uses: goreleaser/goreleaser-action@v6
         with:
           distribution: goreleaser
@@ -45,11 +45,11 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         run: |
           mkdir release-files
-          cp dist/*.tar.gz bin/windows/Cinelink-Setup-*.exe bin/windows/Cinelink-Portable-*.zip release-files/
-          version=$(cat cmd/cinelink/VERSION)
-          git archive --prefix=cinelink/ -o "release-files/Cinelink-Source-$version.zip" HEAD
+          cp dist/*.tar.gz bin/windows/FILM2GETHER-Setup-*.exe bin/windows/FILM2GETHER-Portable-*.zip release-files/
+          version=$(cat cmd/film2gether/VERSION)
+          git archive --prefix=film2gether/ -o "release-files/FILM2GETHER-Source-$version.zip" HEAD
           cd release-files
-          sha256sum *.exe *.zip *.tar.gz > "Cinelink-$version-SHA256.txt"
+          sha256sum *.exe *.zip *.tar.gz > "FILM2GETHER-$version-SHA256.txt"
       - uses: actions/upload-artifact@v4
         if: startsWith(github.ref, 'refs/tags/')
         with:
@@ -59,7 +59,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: windows-installer
-          path: bin/windows/Cinelink-Setup-*-x64.exe
+          path: bin/windows/FILM2GETHER-Setup-*-x64.exe
   install:
     needs: check
     runs-on: windows-latest
@@ -70,18 +70,35 @@ jobs:
       - name: Install, verify shortcuts and uninstall
         shell: pwsh
         run: |
-          $setup = Get-Item .\Cinelink-Setup-*-x64.exe
-          $app = Join-Path $env:LOCALAPPDATA 'Programs\Cinelink'
-          $exe = Join-Path $app 'Cinelink.exe'
+          $setup = Get-Item .\FILM2GETHER-Setup-*-x64.exe
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\FILM2GETHER'
+          $exe = Join-Path $app 'FILM2GETHER.exe'
           $uninstall = Join-Path $app 'Uninstall.exe'
-          $desktop = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'Cinelink.lnk'
-          $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Cinelink.lnk'
+          $desktop = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'FILM2GETHER.lnk'
+          $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'FILM2GETHER.lnk'
           $paths = @($exe, $uninstall, $desktop, $menu)
+          $base = 'https://github.com/nousername451445/film2gether/releases/download/v2.1.1'
+          Invoke-WebRequest "$base/Cinelink-Setup-2.1.1-x64.exe" -OutFile legacy.exe
+          if ((Get-FileHash legacy.exe).Hash -ne 'a296768b3d7b301a59a99fdd3b4fc55cad869be0bdc1d93147c6353db009d9b9') { throw 'Unexpected legacy installer' }
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
+          $old = Join-Path $env:LOCALAPPDATA 'Programs\Cinelink'
+          $oldPaths = @("$old\Cinelink.exe","$old\Uninstall.exe","$key\Cinelink",$desktop.Replace('FILM2GETHER','Cinelink'),$menu.Replace('FILM2GETHER','Cinelink'))
+          $prev = Start-Process .\legacy.exe '/S' -WindowStyle Hidden -Wait -PassThru
+          if ($prev.ExitCode) { throw 'Cannot install Cinelink 2.1.1' }
+          foreach ($path in $oldPaths) { if (!(Test-Path $path)) { throw "Missing legacy item $path" } }
+          $paths += "$key\FILM2GETHER"
+          $paths += "$app\FILM2GETHER-Guide.txt"
+          $signal = [Threading.EventWaitHandle]::new($false, 'AutoReset', 'Local\Cinelink.Cinema.Activate')
+          try {
+            $blocked = Start-Process $setup.FullName '/S' -WindowStyle Hidden -Wait -PassThru
+            if (!$blocked.ExitCode -or (Test-Path $exe)) { throw 'Setup bypassed the running legacy app' }
+          } finally { $signal.Dispose() }
           $install = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -WindowStyle Hidden -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw 'Setup failed' }
           foreach ($path in $paths) {
             if (!(Test-Path $path)) { throw "Missing $path" }
           }
+          foreach ($path in $oldPaths) { if (Test-Path $path) { throw "Stale item $path" } }
           $shell = New-Object -ComObject WScript.Shell
           foreach ($shortcut in @($desktop, $menu)) {
             if ($shell.CreateShortcut($shortcut).TargetPath -ne $exe) { throw "Invalid $shortcut" }

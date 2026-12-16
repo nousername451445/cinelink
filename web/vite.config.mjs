@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
 
 const version = readFileSync(
-  new URL("../cmd/cinelink/VERSION", import.meta.url),
+  new URL("../cmd/film2gether/VERSION", import.meta.url),
   "utf8",
 ).trim();
 
@@ -26,7 +26,7 @@ const flags = Object.fromEntries(
 export default defineConfig({
   plugins: [
     {
-      name: "cinelink-version",
+      name: "film2gether-version",
       transformIndexHtml: (html) => html.replaceAll("{{version}}", version),
     },
   ],

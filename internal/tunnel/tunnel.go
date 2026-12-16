@@ -2,7 +2,7 @@ package tunnel
 
 import (
 	"bufio"
-	"cinelink/internal/proc"
+	"film2gether/internal/proc"
 	"context"
 	"encoding/json"
 	"errors"

@@ -1,7 +1,7 @@
 package pipeline
 
 import (
-	"cinelink/internal/probe"
+	"film2gether/internal/probe"
 	"context"
 	"fmt"
 	"math"

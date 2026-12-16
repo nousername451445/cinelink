@@ -1,9 +1,9 @@
 version: 2
-project_name: cinelink
+project_name: film2gether
 builds:
-  - id: cinelink
-    main: ./cmd/cinelink
-    binary: cinelink
+  - id: film2gether
+    main: ./cmd/film2gether
+    binary: film2gether
     env: [CGO_ENABLED=0]
     goos: [windows, darwin, linux]
     goarch: [amd64, arm64]

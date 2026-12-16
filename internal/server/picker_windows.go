@@ -42,7 +42,7 @@ func windowsMovie() (string, error) {
 	dll := windows.NewLazySystemDLL("comdlg32.dll")
 	open := dll.NewProc("GetOpenFileNameW")
 	extendedError := dll.NewProc("CommDlgExtendedError")
-	title, _ := windows.UTF16PtrFromString("Choose a movie for Cinelink")
+	title, _ := windows.UTF16PtrFromString("Choose a movie for FILM2GETHER")
 	filter := utf16.Encode([]rune("Movies\x00*.mkv;*.mp4;*.mov;*.m4v;*.avi;*.webm;*.ts;*.m2ts;*.mpg;*.mpeg\x00\x00"))
 	file := make([]uint16, 32768)
 	const (

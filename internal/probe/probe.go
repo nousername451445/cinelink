@@ -1,8 +1,8 @@
 package probe
 
 import (
-	"cinelink/internal/config"
-	"cinelink/internal/proc"
+	"film2gether/internal/config"
+	"film2gether/internal/proc"
 	"context"
 	"encoding/json"
 	"errors"

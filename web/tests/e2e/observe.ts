@@ -8,7 +8,7 @@ const ticks =
     : 0;
 function processSample() {
   if (process.platform !== "win32" && process.platform !== "linux") return null;
-  const pid = Number(process.env.CINELINK_TEST_PID);
+  const pid = Number(process.env.FILM2GETHER_TEST_PID);
   if (!Number.isInteger(pid) || pid <= 0)
     throw Error("Missing fixture server process");
   if (process.platform === "linux") {
@@ -17,7 +17,7 @@ function processSample() {
     const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
     const status = readFileSync(`/proc/${pid}/status`, "utf8");
     const rss = status.match(/^VmRSS:\s+(\d+) kB/m);
-    if (!rss || !ticks) throw Error("Cannot sample Cinelink resource use");
+    if (!rss || !ticks) throw Error("Cannot sample FILM2GETHER resource use");
     return {
       cpu: (Number(fields[11]) + Number(fields[12])) / ticks,
       rss: Number(rss[1]) * 1024,
@@ -56,7 +56,7 @@ export async function observePlayback(host: Page, guest: Page) {
   );
   if (before && after)
     console.log(
-      "Cinelink playback sample:",
+      "FILM2GETHER playback sample:",
       (
         ((after.cpu - before.cpu) * 100000) /
         (after.time - before.time)

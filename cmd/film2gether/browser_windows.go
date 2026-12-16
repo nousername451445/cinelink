@@ -1,10 +1,10 @@
 package main
 
 import (
-	"cinelink/internal/proc"
-	"cinelink/internal/setup"
 	"context"
 	"errors"
+	"film2gether/internal/proc"
+	"film2gether/internal/setup"
 	"fmt"
 	"os"
 	"os/exec"
@@ -17,14 +17,14 @@ import (
 
 func init() {
 	startDesktop = launchWindows
-	reportError = func(err error) { dialog("Cinelink could not start.\n\n"+err.Error(), windows.MB_ICONERROR) }
+	reportError = func(err error) { dialog("FILM2GETHER could not start.\n\n"+err.Error(), windows.MB_ICONERROR) }
 }
 func wide(s string) *uint16 {
 	p, _ := windows.UTF16PtrFromString(s)
 	return p
 }
 func dialog(text string, flags uint32) int32 {
-	result, _ := windows.MessageBox(0, wide(text), wide("Cinelink "+version), flags|windows.MB_SETFOREGROUND)
+	result, _ := windows.MessageBox(0, wide(text), wide("FILM2GETHER "+version), flags|windows.MB_SETFOREGROUND)
 	return result
 }
 func openRoom(url string) {
@@ -40,7 +40,7 @@ func openRoom(url string) {
 
 func launchWindows(ctx context.Context, stop context.CancelFunc, provider string) (*desktop, error) {
 	// An auto-reset event acts as both the single-instance guard and activation signal.
-	event, err := windows.CreateEvent(nil, 0, 0, wide(`Local\Cinelink.Cinema.Activate`))
+	event, err := windows.CreateEvent(nil, 0, 0, wide(`Local\FILM2GETHER.Cinema.Activate`))
 	if errors.Is(err, windows.ERROR_ALREADY_EXISTS) {
 		defer windows.CloseHandle(event)
 		return nil, windows.SetEvent(event)
@@ -48,12 +48,23 @@ func launchWindows(ctx context.Context, stop context.CancelFunc, provider string
 	if err != nil {
 		return nil, err
 	}
+	// Reserve the legacy signal too so either launch order prevents duplicates.
+	legacy, err := windows.CreateEvent(nil, 0, 0, wide("Local\\Cinelink.Cinema.Activate"))
+	if err != nil {
+		windows.CloseHandle(event)
+		if errors.Is(err, windows.ERROR_ALREADY_EXISTS) {
+			windows.CloseHandle(legacy)
+			return nil, errors.New("Exit Cinelink from the tray before starting FILM2GETHER.")
+		}
+		return nil, err
+	}
 	tray, err := newTray(event, stop)
 	if err != nil {
+		windows.CloseHandle(legacy)
 		windows.CloseHandle(event)
 		return nil, err
 	}
-	d := &desktop{close: func() { tray.close(); windows.CloseHandle(event) }, ready: tray.ready}
+	d := &desktop{close: func() { tray.close(); windows.CloseHandle(legacy); windows.CloseHandle(event) }, ready: tray.ready}
 	if err = ensureTools(ctx, tray, provider); err != nil {
 		d.close()
 		if errors.Is(err, context.Canceled) {
@@ -106,7 +117,7 @@ func ensureTools(ctx context.Context, t *tray, provider string) error {
 	if err != nil {
 		return err
 	}
-	root := filepath.Join(data, "Cinelink", "tools")
+	root := filepath.Join(data, "FILM2GETHER", "tools")
 	bundles := []setup.Bundle{setup.Media}
 	if provider == "cloudflared" {
 		bundles = append(bundles, setup.Sharing)
@@ -116,7 +127,7 @@ func ensureTools(ctx context.Context, t *tray, provider string) error {
 	var size int64
 	t.progress("Checking movie and sharing tools…")
 	for _, b := range bundles {
-		if available(ctx, b) || enable(ctx, b, root) {
+		if available(ctx, b) || enable(ctx, b, root) || enable(ctx, b, filepath.Join(data, "Cinelink", "tools")) {
 			continue
 		}
 		missing = append(missing, b)
@@ -129,7 +140,7 @@ func ensureTools(ctx context.Context, t *tray, provider string) error {
 	if len(missing) == 0 {
 		return nil
 	}
-	prompt := fmt.Sprintf("Download %s (%.0f MB)?\n\nCinelink will verify the downloads and install them for your account only. Sources: Gyan.dev for media tools and Cloudflare on GitHub for sharing.\n\n%s", strings.Join(names, " and "), float64(size)/1e6, root)
+	prompt := fmt.Sprintf("Download %s (%.0f MB)?\n\nFILM2GETHER will verify the downloads and install them for your account only. Sources: Gyan.dev for media tools and Cloudflare on GitHub for sharing.\n\n%s", strings.Join(names, " and "), float64(size)/1e6, root)
 	if missing[0].Version == setup.Media.Version {
 		prompt += "\n\nChoose Yes to set up the required media tools or No to exit."
 	} else {
@@ -152,10 +163,10 @@ func ensureTools(ctx context.Context, t *tray, provider string) error {
 			}
 			if free, e := proc.Free(data); e == nil && free < required {
 				if b.Version == setup.Sharing.Version {
-					dialog("There is not enough disk space for internet sharing. Free 60 MB and reopen Cinelink to enable sharing.", windows.MB_ICONWARNING)
+					dialog("There is not enough disk space for internet sharing. Free 60 MB and reopen FILM2GETHER to enable sharing.", windows.MB_ICONWARNING)
 					return nil
 				}
-				return errors.New("Free at least 400 MB on your Windows drive, then open Cinelink again.")
+				return errors.New("Free at least 400 MB on your Windows drive, then open FILM2GETHER again.")
 			}
 			t.progress("Connecting to download " + b.Name + "…")
 			last := int64(-1)

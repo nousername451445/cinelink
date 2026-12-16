@@ -1,12 +1,12 @@
 package server
 
 import (
-	"cinelink/internal/auth"
-	"cinelink/internal/config"
-	"cinelink/internal/pipeline"
-	"cinelink/internal/probe"
-	"cinelink/internal/room"
-	"cinelink/internal/tunnel"
+	"film2gether/internal/auth"
+	"film2gether/internal/config"
+	"film2gether/internal/pipeline"
+	"film2gether/internal/probe"
+	"film2gether/internal/room"
+	"film2gether/internal/tunnel"
 	"context"
 	"errors"
 	"os"

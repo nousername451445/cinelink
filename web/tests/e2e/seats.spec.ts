@@ -5,7 +5,7 @@ test("five people watch, delegate and remove one viewer", async ({
   page: owner,
 }) => {
   test.skip(
-    !!process.env.CINELINK_TEST_TUNNEL,
+    !!process.env.FILM2GETHER_TEST_TUNNEL,
     "Group fixture uses local listeners",
   );
   test.setTimeout(180000);
@@ -34,7 +34,7 @@ test("five people watch, delegate and remove one viewer", async ({
   const guests: Page[] = [];
   const open = async (name: string) => {
     const p = await browser.newPage({
-      ignoreHTTPSErrors: process.env.CINELINK_TEST_TLS === "1",
+      ignoreHTTPSErrors: process.env.FILM2GETHER_TEST_TLS === "1",
       permissions: ["microphone", "camera"],
       viewport: { width: 390, height: 820 },
     });

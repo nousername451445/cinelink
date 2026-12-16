@@ -10,6 +10,6 @@ The tunnel provider terminates public HTTPS in the default configuration and can
 
 Stopping sharing, resetting an invitation or switching movies closes guest sockets, clears the in-memory chat and invalidates guest cookies and the old invite. A temporary tunnel outage preserves sessions for recovery. A new guest joining an existing room can read up to 200 earlier messages.
 
-FFmpeg and FFprobe parse local media and receive filesystem access under the host’s OS account. Keep those tools and the agent updated. Use trustworthy local files. Cinelink starts subprocesses directly, constrains accepted input formats and protocols, and keeps generated output in private session directories.
+FFmpeg and FFprobe parse local media and receive filesystem access under the host’s OS account. Keep those tools and the agent updated. Use trustworthy local files. FILM2GETHER starts subprocesses directly, constrains accepted input formats and protocols, and keeps generated output in private session directories.
 
 On Windows the launcher prefers working tools on PATH. It checks SHA-256 digests for tools it downloads and manages. The supplied Windows 2.1.0 installers are unsigned. A checksum verifies a file against the published manifest. Obtain both from a trusted release.

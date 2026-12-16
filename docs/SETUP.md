@@ -2,29 +2,37 @@
 
 Only the person with the movie sets up the host. Their computer needs free space for a prepared copy of the film and should remain awake for the screening. A typical 8 Mbps, two-hour movie uses about 7.2 GB before extra audio and temporary space.
 
+## Upgrading from Cinelink
+
+Exit Cinelink from the tray, then run FILM2GETHER Setup for your processor. The installer replaces the registered per-user installation, shortcuts and uninstall entry. Portable users should extract into a new folder. The old portable copy is left alone.
+
+Previously downloaded tools under %LOCALAPPDATA%\Cinelink\tools can still be used after checksum verification. New downloads go to %LOCALAPPDATA%\FILM2GETHER\tools. The old directory is preserved for portable copies. Remove it manually if no longer needed.
+
+Nonempty FILM2GETHER_PASSPHRASE and FILM2GETHER_ICE_SERVERS take precedence over CINELINK_PASSPHRASE and CINELINK_ICE_SERVERS. Language selections migrate on the same browser origin. A different hostname or port has separate storage. Room credentials never carry across restarts. Rejoin with a fresh invitation.
+
 ## Verify a Windows download
 
-Download your installer or ZIP and the checksum file from the [same release](https://github.com/nousername451445/cinelink/releases/latest). For the 2.1.1 x64 installer, open PowerShell in your download folder and run the following. Substitute your filename for another package.
+Download your installer or ZIP and the checksum file from the [same release](https://github.com/nousername451445/film2gether/releases/latest). For the 2.2.0 x64 installer, open PowerShell in your download folder and run the following. Substitute your filename for another package.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\Cinelink-Setup-2.1.1-x64.exe
+Get-FileHash -Algorithm SHA256 .\FILM2GETHER-Setup-2.2.0-x64.exe
 ```
 
-Compare all 64 characters with the entry for that filename, ignoring capitalization. If the values differ, stop and discard the download. The checksum detects a mismatch with the published file. It cannot establish publisher identity. The 2.1.1 Windows builds have no Authenticode signature.
+Compare all 64 characters with the entry for that filename, ignoring capitalization. If the values differ, stop and discard the download. The checksum detects a mismatch with the published file. It cannot establish publisher identity. The 2.2.0 Windows builds have no Authenticode signature.
 
 ## Windows
 
-1. Choose x64 for most PCs or ARM64 for Windows 11 on Arm. Run the installer, or extract the portable ZIP and double-click **Cinelink.exe**. The installer adds desktop and Start menu shortcuts for your Windows account.
-2. Cinelink checks your PATH and its private tools directory. Approve any missing downloads. Allow about 500 MB of free space during setup. Cinelink verifies the downloads and adds tools only to its own process. FFmpeg and FFprobe are required. If only the Cloudflare tool is missing, you can decline it and watch locally. Exit and reopen to retry.
+1. Choose x64 for most PCs or ARM64 for Windows 11 on Arm. Run the installer, or extract the portable ZIP and double-click **FILM2GETHER.exe**. The installer adds desktop and Start menu shortcuts for your Windows account.
+2. FILM2GETHER checks your PATH and its private tools directory. Approve any missing downloads. Allow about 500 MB of free space during setup. FILM2GETHER verifies the downloads and adds tools only to its own process. FFmpeg and FFprobe are required. If only the Cloudflare tool is missing, you can decline it and watch locally. Exit and reopen to retry.
 3. Enter your name in the browser tab that opens. Click **Choose movie → Browse this PC**, select the video and start preparation. Keep the drive connected. Changing movies stops sharing and requires a fresh invite.
-4. Select **Start sharing**, then **Copy invite**. Send the entire link privately. The local browser address belongs to this computer. On connection loss Cinelink gives Cloudflare time to restore the same link, then retries with a fresh tunnel. If the address changes, copy the new invite and resend it.
+4. Select **Start sharing**, then **Copy invite**. Send the entire link privately. The local browser address belongs to this computer. On connection loss FILM2GETHER gives Cloudflare time to restore the same link, then retries with a fresh tunnel. If the address changes, copy the new invite and resend it.
 5. To return after closing the tab, launch the app again or click the tray icon. Use the tray menu to stop sharing or exit. To change movies in a running room, use **Host panel**. A second launch reopens that room even when you drop a different file on the executable.
 
 ### Tool downloads and removal
 
-Both packages use the same per-user tools folder at `%LOCALAPPDATA%\Cinelink\tools`. Automatic setup downloads the x64 [FFmpeg 9.1 essentials archive](https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip) and [cloudflared 2026.12.0](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.0) as needed. Windows 11 on Arm uses x64 emulation for these downloads. If a publisher removes or replaces a pinned download, install a newer Cinelink or supply compatible tools on PATH. Automatic setup checks pinned SHA-256 values before use.
+Both packages use the same per-user tools folder at `%LOCALAPPDATA%\FILM2GETHER\tools`. Automatic setup downloads the x64 [FFmpeg 9.1 essentials archive](https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip) and [cloudflared 2026.12.0](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.0) as needed. Windows 11 on Arm uses x64 emulation for these downloads. If a publisher removes or replaces a pinned download, install a newer FILM2GETHER or supply compatible tools on PATH. Automatic setup checks pinned SHA-256 values before use.
 
-Exit from the tray before upgrading or uninstalling. In **Settings → Apps → Installed apps**, choose **Cinelink → Uninstall**. This removes the installed app, shortcuts and the current managed tools. A remaining portable copy may ask to download them again. For portable-only removal, delete the extracted application and its managed tools directory. Your movies remain in their original locations.
+Exit from the tray before upgrading or uninstalling. In **Settings → Apps → Installed apps**, choose **FILM2GETHER → Uninstall**. This removes the installed app, shortcuts and the current managed tools. A remaining portable copy may ask to download them again. For portable-only removal, delete the extracted application and its managed tools directory. Your movies remain in their original locations.
 
 For scripted runs, `--open=false` skips the desktop launcher and requires tools on PATH. To build the Windows packages from the repository on Linux, install Go, Node.js, NSIS and zip, then run `make web` followed by `sh packaging/windows/build.sh`. Outputs are in `bin/windows`.
 
@@ -32,21 +40,21 @@ For scripted runs, `--open=false` skips the desktop launcher and requires tools 
 
 1. In About This Mac, choose arm64 for Apple silicon or amd64 for Intel. Extract the matching archive.
 2. With Homebrew installed, run `brew install ffmpeg cloudflared`.
-3. In Terminal, change to the extracted folder and run `./cinelink --library "$HOME/Movies"`. For downloaded unsigned builds, review the source or build locally if your system requires a signed application.
+3. In Terminal, change to the extracted folder and run `./film2gether --library "$HOME/Movies"`. For downloaded unsigned builds, review the source or build locally if your system requires a signed application.
 
 ## Linux
 
 1. Extract the Linux archive matching `uname -m` (x86_64 means amd64, aarch64 means arm64).
 2. Install FFmpeg from your distribution. On Ubuntu or Debian run `sudo apt install ffmpeg`. Install cloudflared from Cloudflare’s package repository or binary download.
-3. From the archive folder run `./cinelink --library "$HOME/Videos"`.
+3. From the archive folder run `./film2gether --library "$HOME/Videos"`.
 
 ## Invite your partner
 
-Open the exact local URL printed by Cinelink. Choose **Choose movie** to browse the configured library. The browser asks the server to open a file in that folder. Movies stay on the host during preparation. You can configure several folders by repeating `--library`.
+Open the exact local URL printed by FILM2GETHER. Choose **Choose movie** to browse the configured library. The browser asks the server to open a file in that folder. Movies stay on the host during preparation. You can configure several folders by repeating `--library`.
 
 Start preparation. If conversion is needed, review the encoder and the CPU warning, then check the conversion box. Movies with several audio languages take longer. Either person can enter the room while the progress bar advances. The finished movie must fit on the drive containing `--cache-dir`, which defaults to the OS temporary folder.
 
-Start sharing and send the full invite link privately. The part beginning with `#t=` is the room key. A passphrase is optional. Set `CINELINK_PASSPHRASE` before starting the host or use `--passphrase`. Send the phrase separately. Each launch creates a fresh room. Share the same full invite with up to four guests. The laptop owner occupies the fifth seat.
+Start sharing and send the full invite link privately. The part beginning with `#t=` is the room key. A passphrase is optional. Set `FILM2GETHER_PASSPHRASE` before starting the host or use `--passphrase`. Send the phrase separately. Each launch creates a fresh room. Share the same full invite with up to four guests. The laptop owner occupies the fifth seat.
 
 ### People and group calls
 
@@ -68,28 +76,28 @@ On the watch page, each person selects their preferred language. Choose **Off** 
 
 Both listeners bind to loopback. A LAN or VPN consumer also needs a proxy or serving feature on the host that can reach the guest port. Set the public origin exactly, including a non-default port. To terminate TLS at the guest listener use `--tls-cert FILE --tls-key FILE` with a certificate trusted by the proxy or browser. The local host screen uses loopback HTTP. A public HTTP origin may play the movie but camera and microphone access requires a secure browser context.
 
-Quick tunnels can change URL after a network outage. Copy the new invite from the host screen. Free providers may throttle sustained video, impose transfer caps or restrict streaming in their terms. Check your provider’s current limits before planning a long screening. A tailnet proxy, a permitted paid tunnel or your own reverse proxy offers alternatives. Cinelink streams the movie through the selected bridge. [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) · [ngrok agent setup](https://ngrok.com/docs/agent/)
+Quick tunnels can change URL after a network outage. Copy the new invite from the host screen. Free providers may throttle sustained video, impose transfer caps or restrict streaming in their terms. Check your provider’s current limits before planning a long screening. A tailnet proxy, a permitted paid tunnel or your own reverse proxy offers alternatives. FILM2GETHER streams the movie through the selected bridge. [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) · [ngrok agent setup](https://ngrok.com/docs/agent/)
 
 ## Calls and TURN
 
 The browsers try local and public ICE candidates. The defaults use Google and Cloudflare STUN. If both networks restrict peer-to-peer traffic, add TURN credentials. These are delivered to the joined browsers. Use room-scoped or expiring credentials where available. The **Call · relayed** heading indicates an active relay candidate.
 
-Set the following variable before starting Cinelink. Replace the example host and credentials with your provider’s values.
+Set the following variable before starting FILM2GETHER. Replace the example host and credentials with your provider’s values.
 
 ```sh
-export CINELINK_ICE_SERVERS='[{"urls":["turns:turn.example.org:5349?transport=tcp"],"username":"room-user","credential":"room-password"}]'
+export FILM2GETHER_ICE_SERVERS='[{"urls":["turns:turn.example.org:5349?transport=tcp"],"username":"room-user","credential":"room-password"}]'
 ```
 
-In PowerShell use `$env:CINELINK_ICE_SERVERS = '[...]'` with the same JSON.
+In PowerShell use `$env:FILM2GETHER_ICE_SERVERS = '[...]'` with the same JSON.
 
 * **Hosted TURN**. Create an application with a provider such as Open Relay, generate credentials, then copy the returned ICE server entries into the variable. Keep the provider’s management API key on your own computer. Check the remaining relay quota before the screening. [Open Relay setup](https://www.metered.ca/tools/openrelay/)
 * **Coturn**. On an Internet-reachable server, install coturn. Configure a realm, long-term authentication, a user credential, a listening port and a restricted relay port range. For TLS, configure a certificate and matching private key. Allow the configured listening and relay ports on that server. If it sits behind NAT, configure its external address. Put those public URLs and the room credential in the variable above. [Coturn example configuration](https://github.com/coturn/coturn/blob/master/examples/etc/turnserver.conf)
 
 ## End the screening
 
-Use **Exit Cinelink** in the Windows tray or press Ctrl+C in the host terminal on macOS and Linux. Cinelink stops preparation and its managed tunnel, closes the listeners and removes the temporary package. The original movie stays in your library.
+Use **Exit FILM2GETHER** in the Windows tray or press Ctrl+C in the host terminal on macOS and Linux. FILM2GETHER stops preparation and its managed tunnel, closes the listeners and removes the temporary package. The original movie stays in your library.
 
 
 ## Changing links
 
-If the tunnel restarts, copy and resend the latest invite. Refreshing the browser alone does not normally change the address. If the same current invite opens on Wi-Fi but fails on mobile data, keep the room running and check the exact browser error. DNS failures occur before the phone connects to Cinelink. A carrier or resolver may be unable to reach the temporary domain.
+If the tunnel restarts, copy and resend the latest invite. Refreshing the browser alone does not normally change the address. If the same current invite opens on Wi-Fi but fails on mobile data, keep the room running and check the exact browser error. DNS failures occur before the phone connects to FILM2GETHER. A carrier or resolver may be unable to reach the temporary domain.

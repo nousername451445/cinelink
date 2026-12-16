@@ -1,7 +1,7 @@
 package ws
 
 import (
-	"cinelink/internal/room"
+	"film2gether/internal/room"
 	"context"
 	"encoding/json"
 	"github.com/coder/websocket"

@@ -1,8 +1,8 @@
 package config
 
 import (
-	"cinelink/internal/proc"
 	"errors"
+	"film2gether/internal/proc"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -36,7 +36,7 @@ func Resolve(root, relative string) (string, error) {
 	return p, nil
 }
 
-var cacheName = regexp.MustCompile("^cinelink-([1-9][0-9]*)-[0-9]+$")
+var cacheName = regexp.MustCompile("^(film2gether|cinelink)-([1-9][0-9]*)-[0-9]+$")
 
 func Cache(base string) (string, error) {
 	if err := os.MkdirAll(base, 0700); err != nil {
@@ -51,7 +51,7 @@ func Cache(base string) (string, error) {
 		if !d.IsDir() || m == nil {
 			continue
 		}
-		pid, e := strconv.Atoi(m[1])
+		pid, e := strconv.Atoi(m[2])
 		if e != nil || proc.Alive(pid) {
 			continue
 		}
@@ -62,15 +62,15 @@ func Cache(base string) (string, error) {
 			continue
 		}
 		b, e := os.ReadFile(marker)
-		if e == nil && string(b) == "cinelink-v1 "+d.Name() {
+		if e == nil && string(b) == m[1]+"-v1 "+d.Name() {
 			_ = os.RemoveAll(path)
 		}
 	}
-	path, e := os.MkdirTemp(base, fmt.Sprintf("cinelink-%d-", os.Getpid()))
+	path, e := os.MkdirTemp(base, fmt.Sprintf("film2gether-%d-", os.Getpid()))
 	if e != nil {
 		return "", e
 	}
-	if e = os.WriteFile(filepath.Join(path, "owner"), []byte("cinelink-v1 "+filepath.Base(path)), 0600); e != nil {
+	if e = os.WriteFile(filepath.Join(path, "owner"), []byte("film2gether-v1 "+filepath.Base(path)), 0600); e != nil {
 		os.RemoveAll(path)
 		return "", e
 	}

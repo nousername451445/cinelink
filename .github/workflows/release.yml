@@ -20,7 +20,7 @@ jobs:
       - name: Verify artifacts and prepare a draft for review
         working-directory: release-files
         run: |
-          sha256sum --check Cinelink-*-SHA256.txt
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes --title "Cinelink $GITHUB_REF_NAME" ./*
+          sha256sum --check FILM2GETHER-*-SHA256.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes --title "FILM2GETHER $GITHUB_REF_NAME" ./*
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

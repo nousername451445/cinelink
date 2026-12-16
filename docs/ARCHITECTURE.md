@@ -18,7 +18,7 @@ Each pair of opted-in callers exchanges signaling via the server and uses its ow
 
 ## Media preparation
 
-FFprobe emits a bounded JSON stream. Cinelink selects the first real video stream, ignores attached cover art, records the available audio and subtitle streams, and discovers same-stem SRT, VTT and ASS sidecars. Unknown or image subtitle codecs remain visible as unsupported. ASS styling is discarded. A missing video bitrate uses the container average as an explicitly marked estimate.
+FFprobe emits a bounded JSON stream. FILM2GETHER selects the first real video stream, ignores attached cover art, records the available audio and subtitle streams, and discovers same-stem SRT, VTT and ASS sidecars. Unknown or image subtitle codecs remain visible as unsupported. ASS styling is discarded. A missing video bitrate uses the container average as an explicitly marked estimate.
 
 The copy path accepts 8-bit 4:2:0 H.264 with Baseline (including Constrained Baseline), Main or High profile. A two-frame hardware trial distinguishes a compiled-in encoder from a usable device. Conversion preference is NVENC, Quick Sync, VideoToolbox, AMF, VAAPI, then veryfast libx264. Converted audio is 48 kHz, 160 kbps stereo AAC-LC. An existing stereo LC track with known bitrate at most 192 kbps keeps its original sample rate. Unknown bitrate triggers conversion.
 
@@ -42,4 +42,4 @@ Unix processes run in their own process group. Windows helpers start suspended, 
 
 ## Performance
 
-The host serves packaged files directly during playback. FFmpeg exits before viewers can stream. The server targets under 2% of one CPU core at idle and under 150 MB resident memory during playback. Measure the Cinelink process separately from the browser, tunnel and FFmpeg. On Windows sample Get-Process CPU seconds twice, divide the difference by elapsed wall seconds and multiply by 100. WorkingSet64 gives resident bytes. On Linux use pidstat and RSS from ps. Measure with two joined foreground browsers and record the media size, bitrate, interval and transport alongside the result.
+The host serves packaged files directly during playback. FFmpeg exits before viewers can stream. The server targets under 2% of one CPU core at idle and under 150 MB resident memory during playback. Measure the FILM2GETHER process separately from the browser, tunnel and FFmpeg. On Windows sample Get-Process CPU seconds twice, divide the difference by elapsed wall seconds and multiply by 100. WorkingSet64 gives resident bytes. On Linux use pidstat and RSS from ps. Measure with two joined foreground browsers and record the media size, bitrate, interval and transport alongside the result.

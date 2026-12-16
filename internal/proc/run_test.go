@@ -11,14 +11,14 @@ import (
 )
 
 func TestChildHelper(t *testing.T) {
-	if os.Getenv("CINELINK_PROC_HELPER") != "1" {
+	if os.Getenv("FILM2GETHER_PROC_HELPER") != "1" {
 		return
 	}
 	cmd := exec.Command("ffmpeg", "-nostdin", "-loglevel", "error", "-re", "-f", "lavfi", "-i", "anullsrc", "-f", "null", "-")
 	if e := cmd.Start(); e != nil {
 		t.Fatal(e)
 	}
-	if e := os.WriteFile(os.Getenv("CINELINK_PID_FILE"), []byte(strconv.Itoa(cmd.Process.Pid)), 0600); e != nil {
+	if e := os.WriteFile(os.Getenv("FILM2GETHER_PID_FILE"), []byte(strconv.Itoa(cmd.Process.Pid)), 0600); e != nil {
 		t.Fatal(e)
 	}
 	cmd.Wait()
@@ -29,8 +29,8 @@ func TestCancellationReapsFFmpegDescendant(t *testing.T) {
 	}
 	reap := prepareReaper(t)
 	path := filepath.Join(t.TempDir(), "pid")
-	t.Setenv("CINELINK_PROC_HELPER", "1")
-	t.Setenv("CINELINK_PID_FILE", path)
+	t.Setenv("FILM2GETHER_PROC_HELPER", "1")
+	t.Setenv("FILM2GETHER_PID_FILE", path)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	done := make(chan error, 1)

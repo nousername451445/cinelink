@@ -1,6 +1,11 @@
 # Changelog
 
-## [2.1.1](https://github.com/nousername451445/cinelink/releases/tag/v2.1.1) · 2026-12-15 (UTC)
+## [FILM2GETHER 2.2.0](https://github.com/nousername451445/film2gether/releases/tag/v2.2.0)
+
+* Cinelink is now FILM2GETHER. The Windows installer upgrades the previous per-user installation. Exit the old tray app before running Setup.
+* Verified tools, environment settings and same-origin language preferences carry forward. Start a new screening and share a fresh invite after updating.
+
+## [Cinelink 2.1.1](https://github.com/nousername451445/film2gether/releases/tag/v2.1.1) · 2026-12-15 (UTC)
 
 * The lobby and settings show creator credit for Ashirwad Upadhyay. A plain-text guide explains the product, technical decisions, test results and limitations.
 

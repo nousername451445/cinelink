@@ -7,9 +7,9 @@ export default defineConfig({
   retries: 0,
   reporter: "list",
   use: {
-    baseURL: "http://127.0.0.1:" + (process.env.CINELINK_TEST_PORT || 17890),
+    baseURL: "http://127.0.0.1:" + (process.env.FILM2GETHER_TEST_PORT || 17890),
     launchOptions: {
-      executablePath: process.env.CINELINK_BROWSER || undefined,
+      executablePath: process.env.FILM2GETHER_BROWSER || undefined,
       args: [
         "--use-fake-device-for-media-stream",
         "--use-fake-ui-for-media-stream",

@@ -1,11 +1,11 @@
 package server
 
 import (
-	"cinelink/internal/auth"
-	"cinelink/internal/config"
-	"cinelink/internal/room"
-	"cinelink/internal/tunnel"
-	"cinelink/internal/ws"
+	"film2gether/internal/auth"
+	"film2gether/internal/config"
+	"film2gether/internal/room"
+	"film2gether/internal/tunnel"
+	"film2gether/internal/ws"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -41,9 +41,9 @@ func body(w http.ResponseWriter, r *http.Request, v any) bool {
 }
 func cookieName(admin bool) string {
 	if admin {
-		return "cinelink_host"
+		return "film2gether_host"
 	}
-	return "cinelink_guest"
+	return "film2gether_guest"
 }
 func cookie(r *http.Request, admin bool) string {
 	c, e := r.Cookie(cookieName(admin))

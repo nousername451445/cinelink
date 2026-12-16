@@ -17,7 +17,10 @@ jobs:
             Invoke-WebRequest $url -OutFile $file
             if ((Get-FileHash $file).Hash -ne $sha) { throw "Digest mismatch for $file" }
           }
-          Get-VerifiedFile 'https://github.com/nousername451445/cinelink/releases/download/v2.1.1/Cinelink-Setup-2.1.1-arm64.exe' setup.exe '6fe4531c1d86cd26ec1a56641ce3cf3a39a6088717bc3d28c1e3251493e111f0'
+          $release = Invoke-RestMethod 'https://api.github.com/repos/nousername451445/film2gether/releases/tags/v2.2.0'
+          $asset = $release.assets | Where-Object name -eq 'FILM2GETHER-Setup-2.2.0-arm64.exe'
+          if ($asset.digest -notmatch '^sha256:[a-f0-9]{64}$') { throw 'No installer checksum' }
+          Get-VerifiedFile $asset.browser_download_url setup.exe $asset.digest.Substring(7)
           Get-VerifiedFile 'https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip' ffmpeg.zip 'b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd'
           Expand-Archive ffmpeg.zip tools
           $env:PATH = "$PWD\tools\ffmpeg-9.1-essentials_build\bin;$env:PATH"
@@ -27,8 +30,8 @@ jobs:
           }
           $install = Start-Process .\setup.exe '/S' -WindowStyle Hidden -Wait -PassThru
           if ($install.ExitCode) { throw 'Installer failed' }
-          $dir = Join-Path $env:LOCALAPPDATA 'Programs\Cinelink'
-          $exe = Join-Path $dir 'Cinelink.exe'
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\FILM2GETHER'
+          $exe = Join-Path $dir 'FILM2GETHER.exe'
           $bytes = [IO.File]::ReadAllBytes($exe)
           $pe = [BitConverter]::ToInt32($bytes,60)
           if ([BitConverter]::ToUInt16($bytes,$pe+4) -ne 0xaa64) { throw 'Expected ARM64 executable' }
@@ -38,11 +41,11 @@ jobs:
               if ($server.HasExited) { throw 'Server stopped' }
               try {
                 $page = Invoke-WebRequest 'http://127.0.0.1:17890/' -TimeoutSec 3
-                if ($page.Content -match 'cinelink') { break }
+                if ($page.Content -match 'film2gether') { break }
               } catch { Write-Host 'Waiting for startup' }
               Start-Sleep 1
             }
-            if (!$page -or $page.Content -notmatch 'cinelink') { throw 'Host page missing' }
+            if (!$page -or $page.Content -notmatch 'film2gether') { throw 'Host page missing' }
             Write-Host 'ARM64 host page served successfully'
           } finally {
             if (!$server.HasExited) { Stop-Process -InputObject $server; $server.WaitForExit() }

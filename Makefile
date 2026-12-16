@@ -1,6 +1,6 @@
-BINARY := bin/cinelink
+BINARY := bin/film2gether
 ifeq ($(OS),Windows_NT)
-BINARY := bin/cinelink.exe
+BINARY := bin/film2gether.exe
 endif
 
 .PHONY: web build check e2e snapshot
@@ -9,7 +9,7 @@ web:
 	npm --prefix web run build
 
 build: web
-	go build -trimpath -o $(BINARY) ./cmd/cinelink
+	go build -trimpath -o $(BINARY) ./cmd/film2gether
 
 check: web
 	npm --prefix web run lint
