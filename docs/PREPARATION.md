@@ -1,0 +1,24 @@
+# Preparation work log
+
+Branch feature/preparation-and-resume, clean main 0707b9652d3bf6aea7d9501e073c8707a0747a19, version 2.2.0. No release requested.
+
+## 1. Baseline measured
+
+Windows 11 Pro, Athlon Silver 3050U, Radeon graphics, NVMe SSD. Go 1.27.5 windows/386 targeting amd64, Node v27.0.0-alpha.0.3.0, FFmpeg/FFprobe 9.0.2 Essentials. CI uses Node 24. Production build 34,632 gzip bytes excluding HLS.js. Lint, six Vitest tests, vet, Go tests including integration and three local TLS Edge tests passed. Two seats sampled every 500 ms (12 samples), max 12 ms, zero samples above 300 ms. Server sample 57 MiB working set and 0.00% of a core rounded over 8.7 s. Five browser contexts and duplicate-tab recovery passed. These use synthetic calls and media on one machine.
+
+Follow CONTRIBUTING.md. Set FILM2GETHER_MEASURE=1 then run go test -count=1 -v -run TestMeasureVOD ./internal/pipeline. Generates a 48 s 10,666,603 byte 320×180 H.264 25 fps MKV, 175-frame GOP, two PCM languages, one SRT. Video copied, audio encoded to AAC, 3,363,439 output bytes each run. First decode includes starting a separate FFmpeg decoder for one frame, not browser startup.
+
+| Run | Probe s | FFmpeg s | Publish s | Decode s | Peak sampled bytes | Speed | Output MB/s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| First | 2.138 | 13.015 | 0.208 | 0.181 | 3850379 | 3.63× | 0.25 |
+| Repeat | 0.134 | 2.775 | 0.223 | 0.169 | 3566803 | 16.01× | 1.12 |
+
+Both generated fresh packages. OS caches were not flushed. Directory samples every 50 ms can miss peaks. A PowerShell Get-Process sample loop at approximately 150 ms over the compiled test observed up to 48.2 MiB and 0.34 CPU seconds for the harness, 36.1 MiB and 4.10 CPU seconds maximum per FFmpeg process including fixture creation. No per-stage CPU attribution. FFmpeg was the longest measured stage. No inference about full-length wall time, Internet use or acceleration. Repeat on AC power using authorized media and the field matrix in FIELD-TEST.md. Record probe metadata without filenames, transfer bytes per viewer, drift distribution, stalls, call state, disk and CPU with one and four guests.
+
+## Remaining checks
+
+- [ ] Complete retention and bookmarks
+- [ ] Incremental Original publication
+- [ ] Room and growing playback
+- [ ] Data Saver
+- [ ] Interrupted preparation and field verification
