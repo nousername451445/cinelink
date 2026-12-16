@@ -56,7 +56,7 @@ func TestEvent(t *testing.T) {
 			if e := proc.Run(t.Context(), dir, "ffmpeg", []string{"-nostdin", "-v", "error", "-live_start_index", "0", "-i", list, "-frames:v", "1", "-f", "null", "-"}, true, nil, nil); e != nil {
 				t.Error(e)
 			}
-			current, _ := os.ReadFile(filepath.Join(dir, "source.m3u8"))
+			current, _ := stagingList(filepath.Join(dir, "source.m3u8"))
 			decoded = len(current) > 0 && !strings.Contains(string(current), "ENDLIST")
 		}
 		prev = s

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+* Opt-in local prepared media and playback bookmarks, experimental early Original playback and an optional Data Saver rendition. Partial recovery verifies identical split fragments and reruns FFmpeg from the beginning. See docs/PREPARATION.md for the measured scope.
+
 ## [FILM2GETHER 2.2.0](https://github.com/nousername451445/film2gether/releases/tag/v2.2.0)
 
 * Cinelink is now FILM2GETHER. The Windows installer upgrades the previous per-user installation. Exit the old tray app before running Setup.

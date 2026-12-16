@@ -22,3 +22,9 @@
 | A browser was closed accidentally | Reopen the guest page in the same browser profile and enter a name. Its session cookie preserves the seat. The host can reset the seat for a different device. |
 
 For a reproducible report, generate the public test fixture and describe the OS, browser, FFmpeg version, selected tracks and observed result. Remove invite keys, passphrases, TURN credentials, personal paths and private movie names before sharing logs.
+
+## Saved media and early playback
+
+An unavailable seek leaves the room in place. Wait for the prepared range to advance. Preparing more video means producer lead ran low. It differs from a network stall. If the trial stops due to a track gap or unusually long keyframes, clear the trial checkbox and retry full preparation. Native HLS guests may have to rejoin after completion.
+
+For storage contention close the other retained screening. If space is low, remove inactive prepared copies or choose temporary preparation. Never delete the original movie to clear a bookmark. Reuse requires matching movie, sidecars, track settings and profile. A hash mismatch triggers regeneration. If the saved Data Saver copy only has Original, delete the prepared copy and prepare again. The saved position is separate.

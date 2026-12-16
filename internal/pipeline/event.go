@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"film2gether/internal/probe"
+	"film2gether/internal/retained"
 	"fmt"
 	"math"
 	"os"
@@ -22,6 +23,7 @@ type Snapshot struct {
 	Complete     bool
 }
 type publisher struct {
+	replay                *retained.Entry
 	dir                   string
 	movie                 probe.Movie
 	ids                   map[uint32]string
@@ -34,11 +36,11 @@ type publisher struct {
 	publish               func(Snapshot)
 }
 
-func grow(ctx context.Context, dir string, m probe.Movie, publish func(Snapshot), run func(context.Context) error) error {
+func grow(ctx context.Context, dir string, m probe.Movie, opt Options, run func(context.Context) error) error {
 	job, cancel := context.WithCancel(ctx)
 	defer cancel()
 	exit := make(chan error, 1)
-	p := publisher{dir: dir, movie: m, publish: publish, last: time.Now()}
+	p := publisher{dir: dir, movie: m, publish: opt.Publish, replay: opt.Replay, last: time.Now()}
 	go func() { exit <- run(job) }()
 	tick := time.NewTicker(250 * time.Millisecond)
 	defer tick.Stop()
@@ -90,8 +92,8 @@ func (p *publisher) init() error {
 }
 func (p *publisher) consume(ctx context.Context, final bool) error {
 	// FFmpeg commits this private, full-history playlist by rename after the fragments.
-	b, e := os.ReadFile(filepath.Join(p.dir, "source.m3u8"))
-	if !final && os.IsNotExist(e) {
+	b, e := stagingList(filepath.Join(p.dir, "source.m3u8"))
+	if !final && e != nil {
 		return nil
 	}
 	if e != nil {
@@ -129,7 +131,26 @@ func (p *publisher) consume(ctx context.Context, final bool) error {
 				return e
 			}
 		}
-		sizes, e := splitSegment(p.dir, line, p.seq, p.ids)
+		var sizes map[string]int64
+		var hash string
+		if p.replay != nil && p.seq == 0 {
+			if p.replay.Begin(ctx) != nil {
+				p.replay = nil
+			}
+		}
+		if p.replay != nil {
+			hash, e = p.replay.Source(ctx, line)
+			if e != nil {
+				return e
+			}
+			sizes, e = p.replay.Restore(ctx, p.seq, p.seconds+duration, hash, p.ids)
+			if e != nil {
+				return e
+			}
+		}
+		if sizes == nil {
+			sizes, e = splitSegment(p.dir, line, p.seq, p.ids)
+		}
 		if e != nil {
 			return e
 		}
@@ -147,6 +168,11 @@ func (p *publisher) consume(ctx context.Context, final bool) error {
 		}
 		if float64(sizes["video"]+audio)*8 > duration*eventRate {
 			return errors.New("video exceeds trial bandwidth, retry full VOD")
+		}
+		if p.replay != nil {
+			if err := p.replay.Record(ctx, p.seq, p.seconds+duration, hash, p.ids); err != nil {
+				p.replay = nil
+			}
 		}
 		if e = os.Remove(filepath.Join(p.dir, line)); e != nil {
 			return e

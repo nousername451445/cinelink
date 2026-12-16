@@ -6,6 +6,7 @@ import (
 	"errors"
 	"film2gether/internal/probe"
 	"film2gether/internal/proc"
+	"film2gether/internal/retained"
 	"fmt"
 	"io"
 	"math"
@@ -74,6 +75,7 @@ func Prepare(ctx context.Context, m probe.Movie, dir, encoder string, update fun
 
 type Options struct {
 	Publish func(Snapshot)
+	Replay  *retained.Entry
 	Pace    float64 // Optional input rate for reproducible integration tests.
 }
 
@@ -175,7 +177,7 @@ func Run(ctx context.Context, m probe.Movie, dir, encoder string, update func(Pr
 	var diagnostic = proc.Limit{Max: 4096}
 	run := func(c context.Context) error { return proc.Run(c, dir, "ffmpeg", args, true, writer, &diagnostic) }
 	if opt.Publish != nil {
-		e = grow(ctx, dir, m, opt.Publish, run)
+		e = grow(ctx, dir, m, opt, run)
 	} else {
 		e = run(ctx)
 	}

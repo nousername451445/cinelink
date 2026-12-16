@@ -9,6 +9,7 @@ import (
 	"film2gether/internal/proc"
 	"film2gether/internal/retained"
 	"film2gether/internal/room"
+	"fmt"
 	"time"
 )
 
@@ -45,6 +46,9 @@ func (a *App) runPreparation(ctx context.Context, m probe.Movie, enc string, opt
 			a.storageNote = "Verified saved copy. No encoding needed."
 		} else {
 			a.storageNote = "Keeping a local copy after exit."
+			if entry.Prior > 0 {
+				a.storageNote = fmt.Sprintf("Watched %.1f min, previously prepared %.1f min. Rebuilding from the beginning and checking saved segments.", a.saved/60, entry.Prior/60)
+			}
 		}
 	}
 	a.mu.Unlock()
@@ -77,6 +81,7 @@ func (a *App) runPreparation(ctx context.Context, m probe.Movie, enc string, opt
 		}()
 		flags := pipeline.Options{Pace: a.opt.testRate}
 		if opt.Progressive && m.CopyVideo && m.Duration >= 30 {
+			flags.Replay = entry
 			flags.Publish = func(s pipeline.Snapshot) {
 				if job.Err() != nil {
 					return
@@ -84,7 +89,7 @@ func (a *App) runPreparation(ctx context.Context, m probe.Movie, enc string, opt
 				a.mu.Lock()
 				a.snapshot = s
 				// Never advertise the tail before FFmpeg exits successfully.
-				if a.early || (!s.Complete && s.Until < m.Duration && a.saved == 0 && room.CanStart(m.Duration, s.Until, 0, s.Speed)) {
+				if a.early || (!s.Complete && s.Until < m.Duration && room.CanStart(m.Duration, s.Until, a.saved, s.Speed)) {
 					a.early = true
 					a.room.Window(m.Duration, s.Until, s.Speed, s.Complete)
 				}
@@ -123,6 +128,9 @@ func (a *App) runPreparation(ctx context.Context, m probe.Movie, enc string, opt
 		if a.saver.Reduced == 0 {
 			a.saver.Warning = "Saved copy only contains Original. Delete the copy and prepare again to retry Data Saver."
 		}
+	}
+	if entry != nil && entry.Prior > 0 {
+		a.storageNote = fmt.Sprintf("Rebuilt from the start. Reused %d verified segment sets.", entry.Replayed)
 	}
 	a.stage = "ready"
 	a.progress = pipeline.Progress{Percent: 100, Stage: "Ready"}
@@ -173,31 +181,49 @@ func (a *App) storage(action string, generation int) error {
 	a.op.Lock()
 	defer a.op.Unlock()
 	a.mu.RLock()
-	entry, stage, id, saved := a.entry, a.stage, a.generation, a.saved
+	entry, stage, id, saved, early := a.entry, a.stage, a.generation, a.saved, a.early
 	a.mu.RUnlock()
-	if id != generation || entry == nil || stage != "ready" {
+	if id != generation || entry == nil || (stage != "ready" && stage != "preparing" && stage != "error") {
 		return errors.New("saved screening is not available")
 	}
-	if action == "delete" {
+	if action == "finish" && stage == "preparing" {
+		a.StopSharing()
+		a.mu.Lock()
+		a.storageNote = "Finishing locally. Leave the app running. You may close the browser."
+		a.mu.Unlock()
+		return nil
+	}
+	if action == "delete" || action == "save" {
 		a.worker()
 		<-a.done
 		a.worker = nil
 		a.mu.Lock()
-		a.stage = "selected"
+		a.stage = "stopping"
+		a.early = false
 		a.generation++
 		a.mu.Unlock()
 		a.StopSharing()
 		a.room.Media(0)
 		a.readers.Wait()
-		e := entry.Delete()
+		var e error
+		if action == "delete" {
+			e = entry.Delete()
+		}
 		a.stopWork()
 		a.mu.Lock()
 		a.stage = "selected"
+		a.problem = ""
+		if action == "save" {
+			a.storageNote = "Stopped. You can exit the app. Choose Keep again next time. Unfinished encoding restarts from the beginning."
+		}
 		a.mu.Unlock()
 		return e
 	}
 	a.checkpointMu.Lock()
 	defer a.checkpointMu.Unlock()
+	if !early && stage != "ready" && action != "clear" {
+		return errors.New("still preparing")
+	}
 	switch action {
 	case "resume":
 		if saved <= 0 {

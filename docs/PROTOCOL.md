@@ -7,7 +7,7 @@ HTTP and WebSocket messages use UTF-8 JSON. Each WebSocket frame is a text messa
 1. Load the SPA at the guest origin. It reads the fragment key into memory and removes it from the address bar. **GET /api/session** provides role, join status, preparation stage, generation and progress. Authenticated clients additionally receive movie metadata and ICE configuration.
 2. A click submits **POST /api/join** with JSON `{"name":"Sam","token":"…","passphrase":""}`. A valid session cookie permits a returning guest to rejoin. The name is limited to 48 Unicode characters. A bad key or phrase returns 403, a full room returns 409, and repeated failures return 429. Host joins use the separate admin origin.
 3. A successful join returns a numeric `join` generation. Open **/ws?join=N** at the same origin with the cookie and reuse the same number for retries. Each explicit join advances the generation for that seat. It carries no authorization. Sockets with an obsolete generation close with code 4001 and the tab returns to the join screen without retrying. The server validates the external origin before upgrading. Reconnecting in the same seat replaces its previous socket. The server sends hello with chat history, presence with connected role/name pairs, and authoritative state.
-4. A ready session serves **/hls/{generation}/master.m3u8**. The generation changes on movie selection. The `media` event tells clients to refresh session metadata.
+4. A ready session serves **/hls/{generation}/master.m3u8**. The generation changes on movie selection and is randomized for each preparation attempt. The `media` event tells clients to refresh session metadata.
 
 ## Timeline
 
@@ -53,7 +53,7 @@ Clients must bound requests. The server accepts frames up to 64 KiB, limits sign
 
 ## Incremental delivery (opt in)
 
-The host POSTs /api/prepare with boolean transcode, keep and progressive choices. GET /api/session separates stage (job status) from delivery.playable, complete, preparedUntil in seconds, trial, speed (conservative media seconds per second) and holding. Use movie.Duration for the timeline. Progress never increments the room version. The host-only storage object describes the estimate, quota, location, reuse status and bookmark. POST /api/storage accepts the current generation and an action of resume, restart, clear or delete. Cached artifacts contain no room credentials.
+The host POSTs /api/prepare with boolean transcode, keep and progressive choices. GET /api/session separates stage (job status) from delivery.playable, complete, preparedUntil in seconds, trial, speed (conservative media seconds per second) and holding. Use movie.Duration for the timeline. Progress never increments the room version. The host-only storage object describes the estimate, quota, location, reuse status and bookmark. POST /api/storage accepts the current generation and an action of resume, restart, clear, finish, save or delete. Cached artifacts contain no room credentials.
 
 A media event triggers refresh. Keep the player mounted for the same generation through completion. An unprepared seek is declined with {"v":1,"type":"unavailable","preparedUntil":42} to the sender. Stay at least six seconds inside the available range. With seven seconds left the room enters waiting. Recovery requires twelve seconds plus any predicted production deficit, then a new versioned readiness barrier. A client reporting native=true on join before preparation selects completed playback for the room. Mid-job native joins must retry after completion.
 

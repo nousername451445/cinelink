@@ -209,7 +209,7 @@ function render() {
   first.hidden = !host || !signed || ready || prep || s.stage === "inspecting";
   first.textContent =
     m?.Name && m.CopyVideo
-      ? "Start preparation"
+      ? "Review options"
       : m?.Name
         ? "Review movie"
         : "Choose movie";
@@ -355,7 +355,9 @@ function render() {
         storage.quota / 2 ** 30 +
         " GiB, oldest inactive copies removed first).";
       el("saved-note").textContent = storage.note;
-      el("retained-actions").hidden = !(s.stage === "ready" && storage.keep);
+      el("finish-copy").hidden = !prep;
+      el("save-copy").hidden = !prep;
+      el("retained-actions").hidden = !storage.active;
     }
     roots(s.roots || [], !!s.canPickMovie);
     const invite = s.invite || "",
@@ -514,10 +516,8 @@ el("join").onsubmit = async (e) => {
   }
 };
 action("start-movie", async () => {
-  if (!session.movie?.CopyVideo && (document.fullscreenElement || pseudo()))
-    await full();
+  if (document.fullscreenElement || pseudo()) await full();
   if (!session.movie?.Name) button("browse").click();
-  else if (session.movie.CopyVideo) button("prepare-btn").click();
   else {
     panel.open = true;
     panel.scrollIntoView({ block: "nearest" });
@@ -540,6 +540,8 @@ for (const [id, op] of [
   ["resume", "resume"],
   ["restart", "restart"],
   ["delete-copy", "delete"],
+  ["save-copy", "save"],
+  ["finish-copy", "finish"],
   ["clear-position", "clear"],
 ]) {
   action(id, async () => {
@@ -548,6 +550,18 @@ for (const [id, op] of [
       !confirm(
         "End sharing and delete only the prepared files? Your original and bookmark will remain.",
       )
+    )
+      return;
+    if (
+      op === "save" &&
+      !confirm(
+        "End the room and stop preparation? Unfinished encodes will restart from the beginning.",
+      )
+    )
+      return;
+    if (
+      op === "finish" &&
+      !confirm("End sharing now and keep preparing while the app is open?")
     )
       return;
     await post("storage", { action: op, generation: session.generation });

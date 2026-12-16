@@ -1,5 +1,7 @@
 # Verification record
 
+[Unreleased preparation work and reproducible measurements](PREPARATION.md)
+
 ## FILM2GETHER 2.2.0
 
 [Release builds and checks](https://github.com/nousername451445/film2gether/actions/workflows/release.yml) include a Windows x64 upgrade from the checksum-pinned Cinelink 2.1.1 installer, shortcut and registry checks, and removal. The measurements below describe earlier builds. See the [Windows Arm runs](https://github.com/nousername451445/film2gether/actions/workflows/arm.yml) for version-specific coverage.

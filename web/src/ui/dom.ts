@@ -99,6 +99,7 @@ export type Session = {
   storage?: {
     location: string;
     keep: boolean;
+    active: boolean;
     estimate: number;
     quota: number;
     bookmark: number;

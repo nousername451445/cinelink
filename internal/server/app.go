@@ -2,6 +2,8 @@ package server
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/binary"
 	"errors"
 	"film2gether/internal/auth"
 	"film2gether/internal/config"
@@ -195,9 +197,10 @@ func (a *App) prepare(consent bool, opt Preparation) error {
 		}
 	}
 	a.mu.Lock()
-	if stage == "error" {
-		a.generation++
-	}
+	// Fresh URL namespace even after relaunching on the same origin.
+	var salt [4]byte
+	rand.Read(salt[:])
+	a.generation = int(binary.LittleEndian.Uint32(salt[:])&0x3fffffff) + 2
 	a.stage = "preparing"
 	a.problem = ""
 	a.keep = opt.Keep

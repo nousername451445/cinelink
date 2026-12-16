@@ -107,3 +107,12 @@ If the tunnel restarts, copy and resend the latest invite. Refreshing the browse
 Choose the movie from the host panel and enable **Keep or reuse a prepared copy** before starting. Select the same file and option again to validate and reuse it. The command-line auto-start and unchecked option use temporary storage. On a shared computer others using your OS account may see retained media. The host panel shows the per-user location and estimated space. The 20 GiB store removes older inactive entries first. Only one retained screening can use the store at once.
 
 After validation use Resume or Start over. The room stays paused until someone presses Play. Invite guests with a fresh link. Clear progress removes the bookmark independently. Delete prepared copy ends sharing and removes only generated files. A surviving bookmark requires preparation again if the copy was deleted or evicted. A change to tracks, subtitles or source can invalidate reuse.
+
+## Playback and quality options
+
+Use the host panel after choosing a movie. Leave both options off for the regular fully prepared movie. All preparation runs on the host.
+
+* **Start after half** is an experimental choice for copy-compatible H.264 movies at least 30 seconds long. It waits longer if speed or reserve is insufficient. The lighter part of the timeline shows prepared media. Stay inside that range. Native HLS viewers should join before preparation or after completion.
+* **Data Saver** creates one extra H.264 video at up to 720p. Only eligible SDR sources are offered. It can consume significant CPU, disk and time and disables early playback. Guests start on the smaller version when available. Switch in Settings. Playback can briefly pause while the new stream loads. If the smaller copy fails, review the warning before using Original. Each guest consumes host upload and possibly metered mobile data. The estimate excludes call traffic, retries and protocol overhead.
+
+While keeping a copy, **Keep finishing locally** ends sharing and leaves the job running. Close the tab if desired, but leave the program and laptop running. **Save and stop** ends sharing and stops preparation. Exit the tray app separately. On another day select the same source and options. Only fully validated copies skip FFmpeg. Incomplete progressive jobs can reuse identical split segments on supported disks but still read and process the source from the start.

@@ -41,12 +41,16 @@ type manifest struct {
 	Complete     bool
 }
 type Entry struct {
-	Dir    string
-	root   string
-	lease  *os.File
-	data   manifest
-	Reused bool
-	quota  int64
+	bookmark string
+	log      journal
+	Prior    float64
+	Replayed int
+	Dir      string
+	root     string
+	lease    *os.File
+	data     manifest
+	Reused   bool
+	quota    int64
 }
 
 func DefaultRoot() string {
@@ -166,7 +170,7 @@ func (x *Entry) reserve(need int64) error {
 		return e
 	}
 	for _, f := range files {
-		if !f.IsDir() || !ownedName.MatchString(f.Name()) || f.Name() == x.data.Key {
+		if !f.IsDir() || !ownedName.MatchString(f.Name()) || f.Name() == x.data.Key || f.Name() == filepath.Base(x.replayDir()) {
 			continue
 		}
 		dir := filepath.Join(x.root, f.Name())
@@ -175,11 +179,16 @@ func (x *Entry) reserve(need int64) error {
 		}
 		var item manifest
 		if !read(filepath.Join(dir, "manifest.json"), &item) || !item.Complete || item.Key != f.Name() {
-			// No other process holds the store lease. This job was interrupted.
-			if e = remove(dir); e != nil {
-				return e
+			// Keep interrupted journals eligible for least-recently-used eviction.
+			st, e := os.Lstat(filepath.Join(dir, "cuts.json"))
+			if e != nil || !st.Mode().IsRegular() {
+				if e = remove(dir); e != nil {
+					return e
+				}
+				continue
 			}
-			continue
+			item.Key = f.Name()
+			item.LastUsed = st.ModTime().UnixNano()
 		}
 		var bytes int64
 		children, e := os.ReadDir(dir)
@@ -239,7 +248,7 @@ func Open(ctx context.Context, root string, m probe.Movie, profile string, estim
 	if e != nil {
 		return nil, e
 	}
-	x := &Entry{root: root, Dir: filepath.Join(root, v.Key), lease: lock, data: v, quota: quota}
+	x := &Entry{bookmark: filepath.Join(root, v.Key+".time"), root: root, Dir: filepath.Join(root, v.Key), lease: lock, data: v, quota: quota}
 	if _, e = os.Lstat(x.Dir); e == nil {
 		if !owned(x.Dir) {
 			return nil, errors.New("unexpected folder in prepared storage")
@@ -263,6 +272,7 @@ func Open(ctx context.Context, root string, m probe.Movie, profile string, estim
 	} else if !os.IsNotExist(e) {
 		return nil, e
 	}
+	x.recover()
 	if estimate > quota {
 		return nil, errors.New("estimated size exceeds retention limit")
 	}
@@ -356,20 +366,24 @@ func (x *Entry) Commit(ctx context.Context, m probe.Movie) error {
 }
 func (x *Entry) Position() float64 {
 	var pos float64
-	if read(filepath.Join(x.root, x.data.Key+".time"), &pos) && pos > 0 && pos < x.data.Duration {
+	if read(x.bookmark, &pos) && pos > 0 && pos < x.data.Duration {
 		return pos
 	}
 	return 0
 }
-func (x *Entry) Save(t float64) error { return atomic(filepath.Join(x.root, x.data.Key+".time"), t) }
+func (x *Entry) Save(t float64) error { return atomic(x.bookmark, t) }
 func (x *Entry) Delete() error {
 	if e := remove(x.Dir); e != nil {
 		return e
 	}
+	x.discard()
 	x.data.Complete = false
 	return nil
 }
 func (x *Entry) Close() {
+	if x.data.Complete {
+		x.discard()
+	}
 	if !x.data.Complete && owned(x.Dir) {
 		_ = remove(x.Dir)
 	}

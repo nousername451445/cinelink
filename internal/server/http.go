@@ -80,7 +80,7 @@ func (a *App) Handler(admin bool, ui fs.FS) http.Handler {
 			v["saverReason"] = pipeline.SaverReason(a.movie)
 			v["extraBytes"] = pipeline.SaverEstimate(a.movie)
 			v["traffic"] = a.traffic.report(a.movie, a.saver)
-			v["storage"] = map[string]any{"location": a.opt.RetainedRoot, "quota": retained.Quota, "estimate": pipeline.Estimate(a.movie), "keep": a.keep, "bookmark": a.saved, "note": a.storageNote}
+			v["storage"] = map[string]any{"location": a.opt.RetainedRoot, "quota": retained.Quota, "estimate": pipeline.Estimate(a.movie), "keep": a.keep, "active": a.entry != nil, "bookmark": a.saved, "note": a.storageNote}
 			v["error"] = a.problem
 			v["encoder"] = a.encoder
 			v["roots"] = a.opt.Roots
