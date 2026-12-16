@@ -87,6 +87,15 @@ export type Session = {
   movie?: Movie;
   ice?: RTCIceServer[];
   error?: string;
+  saver?: {
+    Original: number;
+    Reduced: number;
+    Warning: string;
+    Encoder: string;
+  };
+  saverReason?: string;
+  extraBytes?: number;
+  traffic?: { original: number; lite: number; mbps: number; bytes: number };
   storage?: {
     location: string;
     keep: boolean;

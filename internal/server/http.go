@@ -68,6 +68,7 @@ func (a *App) Handler(admin bool, ui fs.FS) http.Handler {
 		v := map[string]any{"role": role, "joined": joined, "passphrase": !admin && a.auth.Protected(), "stage": a.stage, "progress": a.progress, "generation": a.generation}
 		if admin || joined {
 			v["movie"] = a.movie
+			v["saver"] = a.saver
 			end := a.snapshot.Until
 			if a.stage == "ready" {
 				end = a.movie.Duration
@@ -76,6 +77,9 @@ func (a *App) Handler(admin bool, ui fs.FS) http.Handler {
 			v["ice"] = a.opt.ICE
 		}
 		if admin {
+			v["saverReason"] = pipeline.SaverReason(a.movie)
+			v["extraBytes"] = pipeline.SaverEstimate(a.movie)
+			v["traffic"] = a.traffic.report(a.movie, a.saver)
 			v["storage"] = map[string]any{"location": a.opt.RetainedRoot, "quota": retained.Quota, "estimate": pipeline.Estimate(a.movie), "keep": a.keep, "bookmark": a.saved, "note": a.storageNote}
 			v["error"] = a.problem
 			v["encoder"] = a.encoder
@@ -173,7 +177,7 @@ func (a *App) Handler(admin bool, ui fs.FS) http.Handler {
 		}
 		file := r.PathValue("file")
 		a.mu.RLock()
-		if (a.stage != "ready" && (!a.early || !a.snapshot.Files[file])) || r.PathValue("id") != strconv.Itoa(a.generation) || !asset.MatchString(file) {
+		if (a.saver.Reduced == 0 && (strings.HasPrefix(file, "saver") || file == "lite.m3u8")) || (a.stage != "ready" && (!a.early || !a.snapshot.Files[file])) || r.PathValue("id") != strconv.Itoa(a.generation) || !asset.MatchString(file) {
 			a.mu.RUnlock()
 			http.NotFound(w, r)
 			return
@@ -190,6 +194,7 @@ func (a *App) Handler(admin bool, ui fs.FS) http.Handler {
 			http.NotFound(w, r)
 			return
 		}
+		gen := a.generation
 		f, e := root.Open(file)
 		root.Close()
 		if e == nil {
@@ -208,6 +213,17 @@ func (a *App) Handler(admin bool, ui fs.FS) http.Handler {
 			return
 		}
 		w.Header().Set("Content-Type", map[string]string{".m3u8": "application/vnd.apple.mpegurl", ".mp4": "video/mp4", ".m4s": "video/iso.segment", ".vtt": "text/vtt"}[filepath.Ext(file)])
+		if !admin && r.Method == "GET" {
+			id := a.auth.ID(false, cookie(r, false))
+			counter := &counted{ResponseWriter: w}
+			http.ServeContent(counter, r, file, st.ModTime(), f)
+			a.mu.Lock()
+			if gen == a.generation && id != "" {
+				a.traffic.record(id, file, counter.n)
+			}
+			a.mu.Unlock()
+			return
+		}
 		http.ServeContent(w, r, file, st.ModTime(), f)
 	})
 	if admin {
@@ -258,7 +274,7 @@ func (a *App) Handler(admin bool, ui fs.FS) http.Handler {
 	})
 }
 
-var asset = regexp.MustCompile("^(master[.]m3u8|(video|audio[0-9]+)([.](mp4|m3u8)|-[0-9]+[.]m4s)|sub[0-9]+[.](m3u8|vtt))$")
+var asset = regexp.MustCompile("^((master|lite)[.]m3u8|(video|saver|audio[0-9]+)([.](mp4|m3u8)|-[0-9]+[.]m4s)|sub[0-9]+[.](m3u8|vtt))$")
 
 func (a *App) adminRoutes(mux *http.ServeMux) {
 	if a.pickMovie != nil {

@@ -10,7 +10,9 @@ import (
 	"time"
 )
 
-func TestProgressiveBrowsers(t *testing.T) {
+func TestProgressiveBrowsers(t *testing.T) { browserTrial(t, "progressive", "84", "320x180") }
+func TestSaverBrowsers(t *testing.T)       { browserTrial(t, "saver", "24", "1920x1080") }
+func browserTrial(t *testing.T, kind, duration, size string) {
 	if os.Getenv("FILM2GETHER_BROWSER_TRIAL") != "1" {
 		t.Skip("opt-in real-time browser trial")
 	}
@@ -20,7 +22,7 @@ func TestProgressiveBrowsers(t *testing.T) {
 	if _, e := exec.LookPath(py); e != nil {
 		py = "python3"
 	}
-	if e := exec.Command(py, "../../testdata/generate.py", src, "--seconds", "84").Run(); e != nil {
+	if e := exec.Command(py, "../../testdata/generate.py", src, "--seconds", duration, "--size", size).Run(); e != nil {
 		t.Fatal(e)
 	}
 	h, g := httptest.NewUnstartedServer(nil), httptest.NewUnstartedServer(nil)
@@ -36,7 +38,7 @@ func TestProgressiveBrowsers(t *testing.T) {
 	if e := a.Select(src, false); e != nil {
 		t.Fatal(e)
 	}
-	cmd := exec.CommandContext(t.Context(), "node", "../../web/tests/progressive.mjs", h.URL, g.URL)
+	cmd := exec.CommandContext(t.Context(), "node", "../../web/tests/"+kind+".mjs", h.URL, g.URL)
 	cmd.Env = append(os.Environ(), "TRIAL_KEY="+a.auth.Token())
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr

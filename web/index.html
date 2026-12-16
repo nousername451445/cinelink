@@ -480,6 +480,12 @@
           </div>
           <section class="card playback" id="preferences" hidden>
             <div class="fields">
+              <label id="quality-field" hidden
+                >Video quality<select id="quality">
+                  <option value="original">Original</option>
+                  <option value="lite">Data Saver · up to 720p</option>
+                </select></label
+              >
               <label>Audio language<select id="audio"></select></label
               ><label
                 >Subtitles<select id="subs" aria-label="Subtitles"></select
@@ -520,6 +526,10 @@
         </aside>
       </section>
       <p class="hint" role="status" id="job" hidden></p>
+      <section class="card" hidden id="quality-warning">
+        <p id="quality-error"></p>
+        <button id="original-ok">Use Original</button>
+      </section>
       <section id="returning" class="card" hidden>
         <button class="primary" id="resume">Resume</button>
         <button id="restart">Start over</button>
@@ -577,7 +587,13 @@
                 </thead>
                 <tbody id="tracks"></tbody>
               </table>
+              <p id="traffic" class="hint"></p>
               <div id="delivery">
+                <label id="saver-label"
+                  ><input type="checkbox" id="saver" /> Also prepare Data Saver
+                  (up to 720p)</label
+                >
+                <p id="saver-cost" class="hint"></p>
                 <label id="trial-label"
                   ><input id="trial" type="checkbox" /> Start after half is
                   prepared if fast enough (experimental)</label
