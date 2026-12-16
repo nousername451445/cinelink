@@ -60,15 +60,19 @@ func Encoder(ctx context.Context) (string, error) {
 	}
 	return "", errors.New("no working H.264 encoder in this FFmpeg build")
 }
+func Estimate(m probe.Movie) uint64 {
+	video := float64(m.Size)
+	if !m.CopyVideo {
+		video = m.Duration * 9000000 / 8
+	}
+	// Reserve space for staging and publication, including a long final GOP.
+	return uint64(math.Ceil(2.2*(video+m.Duration*float64(len(m.Audio))*192000/8))) + 64<<20
+}
 func Prepare(ctx context.Context, m probe.Movie, dir, encoder string, update func(Progress)) error {
 	if !m.CopyVideo && encoder == "" {
 		return errors.New("confirm video conversion first")
 	}
-	videoBytes := float64(m.Size)
-	if !m.CopyVideo {
-		videoBytes = m.Duration * 9000000 / 8
-	}
-	estimate := uint64(math.Ceil((videoBytes + m.Duration*float64(len(m.Audio))*192000/8) * 1.1))
+	estimate := Estimate(m)
 	free, e := proc.Free(dir)
 	if e != nil {
 		return e

@@ -79,6 +79,14 @@ export type Session = {
   movie?: Movie;
   ice?: RTCIceServer[];
   error?: string;
+  storage?: {
+    location: string;
+    keep: boolean;
+    estimate: number;
+    quota: number;
+    bookmark: number;
+    note: string;
+  };
   encoder?: string;
   roots?: string[];
   canPickMovie?: boolean;

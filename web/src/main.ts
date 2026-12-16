@@ -169,6 +169,10 @@ function render() {
     : host
       ? "Choose a movie and invite up to four people."
       : "Enter your name to watch together.";
+  const storage = s.storage;
+  el("returning").hidden = !(host && signed && ready && storage?.bookmark);
+  if (storage?.bookmark)
+    button("resume").textContent = "Resume from " + time(storage.bookmark);
   panel.hidden = !host || !signed;
   el("quick-share").hidden = !signed || !host || !ready;
   const first = button("start-movie");
@@ -180,7 +184,7 @@ function render() {
         ? "Review movie"
         : "Choose movie";
   if (ready !== lastReady) {
-    panel.open = !ready && !!m?.Name;
+    panel.open = !!m?.Name && (!ready || !!storage?.keep);
     lastReady = ready;
   }
   el("roster").hidden = !signed;
@@ -245,6 +249,20 @@ function render() {
     if (s.generation !== selectedGeneration) {
       selectedGeneration = s.generation;
       input("consent").checked = false;
+      input("keep-copy").checked = false;
+    }
+    if (storage) {
+      el("delivery").hidden = ready || prep;
+      el("storage-cost").textContent =
+        "Allow " +
+        (storage.estimate / 1e9).toFixed(2) +
+        " GB including staging. Temporary by default. Saved copies remain after exit in " +
+        storage.location +
+        " (limit " +
+        storage.quota / 2 ** 30 +
+        " GiB, oldest inactive copies removed first).";
+      el("saved-note").textContent = storage.note;
+      el("retained-actions").hidden = !(ready && storage.keep);
     }
     roots(s.roots || [], !!s.canPickMovie);
     const invite = s.invite || "",
@@ -409,9 +427,30 @@ action("quick-share", () => {
   button("share-btn").click();
 });
 action("prepare-btn", async () => {
-  await post("prepare", { transcode: input("consent").checked });
+  await post("prepare", {
+    keep: input("keep-copy").checked,
+    transcode: input("consent").checked,
+  });
   await refresh();
 });
+for (const [id, op] of [
+  ["resume", "resume"],
+  ["restart", "restart"],
+  ["delete-copy", "delete"],
+  ["clear-position", "clear"],
+]) {
+  action(id, async () => {
+    if (
+      op === "delete" &&
+      !confirm(
+        "End sharing and delete only the prepared files? Your original and bookmark will remain.",
+      )
+    )
+      return;
+    await post("storage", { action: op, generation: session.generation });
+    await refresh();
+  });
+}
 action("share-btn", async () => {
   if (session.invite) {
     try {

@@ -519,6 +519,13 @@
           <p class="credit">FILM2GETHER by Ashirwad Upadhyay</p>
         </aside>
       </section>
+      <section id="returning" class="card" hidden>
+        <button class="primary" id="resume">Resume</button>
+        <button id="restart">Start over</button>
+        <span class="hint"
+          >Restores paused. Press Play when everyone is ready.</span
+        >
+      </section>
       <div class="filmline" id="heading">
         <strong id="film">No movie selected</strong><span id="specs"></span
         ><button id="quick-share" hidden>Start sharing</button
@@ -569,6 +576,22 @@
                 </thead>
                 <tbody id="tracks"></tbody>
               </table>
+              <div id="delivery">
+                <label
+                  ><input type="checkbox" id="keep-copy" /> Keep or reuse a
+                  prepared copy and remember my place</label
+                >
+                <p
+                  id="storage-cost"
+                  class="hint"
+                  style="overflow-wrap: anywhere"
+                ></p>
+              </div>
+              <p id="saved-note" class="hint" role="status"></p>
+              <div id="retained-actions" hidden>
+                <button id="clear-position">Clear progress</button>
+                <button id="delete-copy">Delete prepared copy</button>
+              </div>
               <label id="consent-label" hidden
                 ><input id="consent" type="checkbox" /> Convert this video to
                 H.264</label

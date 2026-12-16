@@ -7,6 +7,7 @@ import (
 	"film2gether/internal/config"
 	"film2gether/internal/pipeline"
 	"film2gether/internal/probe"
+	"film2gether/internal/retained"
 	"film2gether/internal/room"
 	"film2gether/internal/tunnel"
 	"os"
@@ -16,6 +17,7 @@ import (
 )
 
 type Options struct {
+	RetainedRoot                                                string
 	Roots                                                       []string
 	Cache, Passphrase, Tunnel, Public, AdminOrigin, GuestOrigin string
 	ICE                                                         any
@@ -33,6 +35,14 @@ type seat struct {
 }
 
 type App struct {
+	readers      sync.WaitGroup
+	entry        *retained.Entry
+	saved        float64
+	storageNote  string
+	keep         bool
+	checkpointMu sync.Mutex
+	cleared      uint64
+
 	pickMovie                                         func() (string, error)
 	pickerMu                                          sync.Mutex
 	opt                                               Options
@@ -55,6 +65,9 @@ type App struct {
 }
 
 func New(ctx context.Context, opt Options) *App {
+	if opt.RetainedRoot == "" {
+		opt.RetainedRoot = retained.DefaultRoot()
+	}
 	ctx, cancel := context.WithCancel(ctx)
 	a := &App{pickMovie: nativePicker, ctx: ctx, cancel: cancel, opt: opt, auth: auth.New(opt.Passphrase), room: room.New(opt.Grace), seats: map[string]seat{}, stage: "empty", tunnelState: "Off"}
 	a.tunnel = tunnel.New(ctx, opt.Tunnel, opt.Public, func(u, s string) { a.mu.Lock(); a.public, a.tunnelState = u, s; a.mu.Unlock() })
@@ -67,10 +80,20 @@ func (a *App) stopWork() {
 		a.worker = nil
 	}
 	a.mu.Lock()
-	d := a.dir
-	a.dir = ""
-	a.mu.Unlock()
+	d, entry := a.dir, a.entry
 	if d != "" {
+		a.stage = "stopping"
+	}
+	a.dir = ""
+	a.entry = nil
+	a.keep = false
+	a.saved = 0
+	a.storageNote = ""
+	a.mu.Unlock()
+	a.readers.Wait()
+	if entry != nil {
+		entry.Close()
+	} else if d != "" {
 		os.RemoveAll(d)
 	}
 }
@@ -126,11 +149,11 @@ func (a *App) Select(path string, auto bool) error {
 	a.encoder = enc
 	a.mu.Unlock()
 	if auto && m.CopyVideo {
-		return a.prepare(false)
+		return a.prepare(false, Preparation{})
 	}
 	return nil
 }
-func (a *App) prepare(consent bool) error {
+func (a *App) prepare(consent bool, opt Preparation) error {
 	a.mu.RLock()
 	m, stage, enc := a.movie, a.stage, a.encoder
 	a.mu.RUnlock()
@@ -141,40 +164,32 @@ func (a *App) prepare(consent bool) error {
 		return errors.New("video conversion needs host confirmation")
 	}
 	a.stopWork()
-	dir, e := config.Cache(a.opt.Cache)
-	if e != nil {
-		return e
-	}
 	ctx, cancel := context.WithCancel(a.ctx)
 	done := make(chan struct{})
 	a.worker, a.done = cancel, done
 	a.mu.Lock()
-	a.dir = dir
+	if stage == "error" {
+		a.generation++
+	}
 	a.stage = "preparing"
 	a.problem = ""
+	a.keep = opt.Keep
+	a.cleared = 0
+	a.progress = pipeline.Progress{Stage: "Checking storage"}
 	a.mu.Unlock()
 	go func() {
 		defer close(done)
-		e := pipeline.Prepare(ctx, m, dir, enc, func(p pipeline.Progress) { a.mu.Lock(); a.progress = p; a.mu.Unlock() })
-		if ctx.Err() != nil {
-			return
-		}
-		if e != nil {
+		if e := a.runPreparation(ctx, m, enc, opt); e != nil && ctx.Err() == nil {
+			a.room.Media(0)
 			a.setError(e)
-			return
 		}
-		a.mu.Lock()
-		a.stage = "ready"
-		a.progress = pipeline.Progress{Percent: 100, Stage: "Ready"}
-		a.mu.Unlock()
-		a.room.Media(m.Duration)
 	}()
 	return nil
 }
 func (a *App) Prepare(consent bool) error {
 	a.op.Lock()
 	defer a.op.Unlock()
-	return a.prepare(consent)
+	return a.prepare(consent, Preparation{})
 }
 func (a *App) cleanSelection(root int, rel string) (string, error) {
 	if root < 0 || root >= len(a.opt.Roots) {

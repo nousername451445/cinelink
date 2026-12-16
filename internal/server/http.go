@@ -5,6 +5,8 @@ import (
 	"errors"
 	"film2gether/internal/auth"
 	"film2gether/internal/config"
+	"film2gether/internal/pipeline"
+	"film2gether/internal/retained"
 	"film2gether/internal/room"
 	"film2gether/internal/tunnel"
 	"film2gether/internal/ws"
@@ -68,6 +70,7 @@ func (a *App) Handler(admin bool, ui fs.FS) http.Handler {
 			v["ice"] = a.opt.ICE
 		}
 		if admin {
+			v["storage"] = map[string]any{"location": a.opt.RetainedRoot, "quota": retained.Quota, "estimate": pipeline.Estimate(a.movie), "keep": a.keep, "bookmark": a.saved, "note": a.storageNote}
 			v["error"] = a.problem
 			v["encoder"] = a.encoder
 			v["roots"] = a.opt.Roots
@@ -167,6 +170,10 @@ func (a *App) Handler(admin bool, ui fs.FS) http.Handler {
 		}
 		f, e := root.Open(file)
 		root.Close()
+		if e == nil {
+			a.readers.Add(1)
+			defer a.readers.Done()
+		}
 		a.mu.RUnlock()
 		if e != nil {
 			http.NotFound(w, r)
@@ -290,9 +297,20 @@ func (a *App) adminRoutes(mux *http.ServeMux) {
 		reply(w, e)
 	})
 	mux.HandleFunc("POST /api/prepare", func(w http.ResponseWriter, r *http.Request) {
-		var b struct{ Transcode bool }
+		var b Preparation
 		if body(w, r, &b) {
-			reply(w, a.Prepare(b.Transcode))
+			a.op.Lock()
+			defer a.op.Unlock()
+			reply(w, a.prepare(b.Transcode, b))
+		}
+	})
+	mux.HandleFunc("POST /api/storage", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Action     string
+			Generation int
+		}
+		if body(w, r, &req) {
+			reply(w, a.storage(req.Action, req.Generation))
 		}
 	})
 	mux.HandleFunc("POST /api/invite", func(w http.ResponseWriter, r *http.Request) {

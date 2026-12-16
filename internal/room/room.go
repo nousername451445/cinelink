@@ -42,6 +42,8 @@ type Peer struct {
 }
 type Room struct {
 	mu               sync.Mutex
+	changes          chan struct{}
+	settled          float64
 	peers            map[string]*Peer
 	known            map[string]bool
 	members          map[string]string
@@ -57,7 +59,7 @@ type Room struct {
 }
 
 func New(grace time.Duration) *Room {
-	return &Room{members: map[string]string{}, hosts: map[string]bool{"host": true}, peers: map[string]*Peer{}, known: map[string]bool{}, epoch: map[string]int{}, grace: grace, now: time.Now, state: State{Status: "paused"}}
+	return &Room{changes: make(chan struct{}, 1), members: map[string]string{}, hosts: map[string]bool{"host": true}, peers: map[string]*Peer{}, known: map[string]bool{}, epoch: map[string]int{}, grace: grace, now: time.Now, state: State{Status: "paused"}}
 }
 func (r *Room) send(p *Peer, e Event) {
 	if _, ok := e["v"]; !ok {
@@ -136,7 +138,30 @@ func (r *Room) drop(id string) {
 }
 func (r *Room) set(status string, t float64, at int64) {
 	r.state = State{status, math.Max(0, math.Min(r.duration, t)), at, r.state.Version + 1}
+	if status != "waiting" {
+		r.settled = r.state.MediaTime
+		select {
+		case r.changes <- struct{}{}:
+		default:
+		}
+	}
 	r.stateEvent()
+}
+func (r *Room) Changes() <-chan struct{} { return r.changes }
+func (r *Room) Bookmark() (float64, uint64) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.state.Status == "waiting" {
+		return r.settled, r.state.Version
+	}
+	return r.position(r.now().UnixMilli()), r.state.Version
+}
+func (r *Room) Restore(pos float64) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.resume = false
+	r.wantPlay = false
+	r.set("paused", pos, r.now().UnixMilli())
 }
 func (r *Room) position(now int64) float64 {
 	t := r.state.MediaTime
