@@ -14,6 +14,8 @@ Watch a local movie together in up to five browsers. Everyone shares the same ti
 
 See a laptop and a phone share playback while each viewer chooses their own audio and subtitles.
 
+https://github.com/user-attachments/assets/7e683559-e430-4e4d-b2ee-cee0fb60aecf
+
 <details>
 <summary>Demo chapters</summary>
 
