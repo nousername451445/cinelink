@@ -44,7 +44,9 @@ I defined the product requirements, directed development and tested the experien
 
 **Guests** open the complete private link in a browser, type a name and enter the room. Camera and microphone access are optional. On a phone, turn the device sideways for a larger picture.
 
-**The host** runs FILM2GETHER on a computer, chooses a movie and keeps the computer awake. FILM2GETHER prepares a temporary copy locally before playback. Allow space for the prepared movie and at least 10% headroom. A two-hour movie at 8 Mbps uses about 7.2 GB before extra soundtracks and overhead.
+**The host** runs FILM2GETHER on a computer, chooses a movie and keeps the computer awake. By default, FILM2GETHER prepares a temporary copy locally before playback. Allow space for the prepared movie and at least 10% headroom. A two-hour movie at 8 Mbps uses about 7.2 GB before extra soundtracks and overhead.
+
+The development branch adds [optional local storage, resume, early playback and Data Saver](docs/SETUP.md#playback-and-quality-options). See [local trial results and limitations](docs/PREPARATION.md) before testing. These options are unreleased.
 
 | Host computer | Choose from the release assets |
 | --- | --- |
