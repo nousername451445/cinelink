@@ -22,7 +22,7 @@ const Quota int64 = 20 << 30
 const schema = 1
 
 var ownedName = regexp.MustCompile("^[a-f0-9]{64}$")
-var mediaName = regexp.MustCompile("^(master[.]m3u8|(video|saver|audio[0-9]+)([.](mp4|m3u8)|-[0-9]+[.]m4s)|sub[0-9]+[.](m3u8|vtt)|lite[.]m3u8)$")
+var mediaName = regexp.MustCompile("^(master[.]m3u8|(video|audio[0-9]+)([.](mp4|m3u8)|-[0-9]+[.]m4s)|sub[0-9]+[.](m3u8|vtt))$")
 
 type fileInfo struct {
 	Size, Modified int64

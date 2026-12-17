@@ -68,7 +68,6 @@ func (a *App) Handler(admin bool, ui fs.FS) http.Handler {
 		v := map[string]any{"role": role, "joined": joined, "passphrase": !admin && a.auth.Protected(), "stage": a.stage, "progress": a.progress, "generation": a.generation}
 		if admin || joined {
 			v["movie"] = a.movie
-			v["saver"] = a.saver
 			end := a.snapshot.Until
 			if a.stage == "ready" {
 				end = a.movie.Duration
@@ -77,9 +76,7 @@ func (a *App) Handler(admin bool, ui fs.FS) http.Handler {
 			v["ice"] = a.opt.ICE
 		}
 		if admin {
-			v["saverReason"] = pipeline.SaverReason(a.movie)
-			v["extraBytes"] = pipeline.SaverEstimate(a.movie)
-			v["traffic"] = a.traffic.report(a.movie, a.saver)
+			v["traffic"] = a.traffic.report(a.movie)
 			v["storage"] = map[string]any{"location": a.opt.RetainedRoot, "quota": retained.Quota, "estimate": pipeline.Estimate(a.movie), "keep": a.keep, "active": a.entry != nil, "bookmark": a.saved, "note": a.storageNote}
 			v["error"] = a.problem
 			v["encoder"] = a.encoder
@@ -177,7 +174,7 @@ func (a *App) Handler(admin bool, ui fs.FS) http.Handler {
 		}
 		file := r.PathValue("file")
 		a.mu.RLock()
-		if (a.saver.Reduced == 0 && (strings.HasPrefix(file, "saver") || file == "lite.m3u8")) || (a.stage != "ready" && (!a.early || !a.snapshot.Files[file])) || r.PathValue("id") != strconv.Itoa(a.generation) || !asset.MatchString(file) {
+		if (a.stage != "ready" && (!a.early || !a.snapshot.Files[file])) || r.PathValue("id") != strconv.Itoa(a.generation) || !asset.MatchString(file) {
 			a.mu.RUnlock()
 			http.NotFound(w, r)
 			return
@@ -274,7 +271,7 @@ func (a *App) Handler(admin bool, ui fs.FS) http.Handler {
 	})
 }
 
-var asset = regexp.MustCompile("^((master|lite)[.]m3u8|(video|saver|audio[0-9]+)([.](mp4|m3u8)|-[0-9]+[.]m4s)|sub[0-9]+[.](m3u8|vtt))$")
+var asset = regexp.MustCompile("^(master[.]m3u8|(video|audio[0-9]+)([.](mp4|m3u8)|-[0-9]+[.]m4s)|sub[0-9]+[.](m3u8|vtt))$")
 
 func (a *App) adminRoutes(mux *http.ServeMux) {
 	if a.pickMovie != nil {

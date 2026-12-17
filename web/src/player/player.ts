@@ -43,10 +43,10 @@ export class Player {
     movie.replaceChildren();
     movie.load();
   }
-  load(m: Movie, generation: number, growing = false, pos = 0, lite = false) {
+  load(m: Movie, generation: number, growing = false, pos = 0) {
     this.unload();
     const base = "/hls/" + generation + "/",
-      source = base + (lite ? "lite.m3u8" : "master.m3u8");
+      source = base + "master.m3u8";
     this.native = nativePlayback();
     const languages = m.Audio || [],
       captions = m.Subtitles || [];

@@ -40,27 +40,6 @@ let startingShare = false;
 const screenBox = el("screen"),
   panel = el<HTMLDetailsElement>("host-panel");
 const ui = controls();
-let accepted = -1;
-const quality = el<HTMLSelectElement>("quality");
-quality.onchange = () => {
-  if (!sync || !session.movie || !session.saver?.Reduced) return;
-  sync.reload();
-  player.load(
-    session.movie,
-    session.generation,
-    false,
-    sync.state?.mediaTime,
-    quality.value === "lite",
-  );
-};
-button("original-ok").onclick = () => {
-  accepted = session.generation;
-  render();
-};
-input("saver").onchange = () => {
-  if (input("saver").checked) input("trial").checked = false;
-  render();
-};
 let lastReady: boolean | undefined;
 let lastStage = "";
 let selectedGeneration = -1;
@@ -177,8 +156,7 @@ function render() {
   const s = session,
     host = s.role === "host",
     m = s.movie,
-    blocked = !host && !!s.saver?.Warning && accepted !== s.generation,
-    ready = !blocked && (s.delivery?.playable ?? s.stage === "ready"),
+    ready = s.delivery?.playable ?? s.stage === "ready",
     prep = s.stage === "preparing";
   el("role").textContent = host ? "Owner" : cohost ? "Co-host" : "Guest";
   el("entry-title").textContent = host
@@ -194,9 +172,6 @@ function render() {
     : host
       ? "Choose a movie and invite up to four people."
       : "Enter your name to watch together.";
-  el("quality-field").hidden = !s.saver?.Reduced;
-  el("quality-warning").hidden = !signed || !blocked;
-  el("quality-error").textContent = s.saver?.Warning || "";
   const storage = s.storage;
   el("returning").hidden = !(host && signed && ready && storage?.bookmark);
   if (storage?.bookmark)
@@ -262,9 +237,6 @@ function render() {
           ? "Start preparation in Movie details."
           : "Choose a movie from your library."
         : "Waiting for the host to prepare the movie.";
-  if (blocked)
-    el("screen-note").textContent =
-      "Confirm Original below before loading video.";
   const progress = el<HTMLProgressElement>("progress");
   progress.hidden = !prep;
   progress.value = s.progress.Percent;
@@ -314,50 +286,25 @@ function render() {
       input("consent").checked = false;
       input("keep-copy").checked = false;
       input("trial").checked = false;
-      input("saver").checked = false;
     }
     if (storage) {
       el("trial-label").hidden =
-        input("saver").checked ||
-        nativePlayback() ||
-        !m?.CopyVideo ||
-        m.Duration < 30;
+        nativePlayback() || !m?.CopyVideo || m.Duration < 30;
       el("delivery").hidden = ready || prep;
-      el("saver-label").hidden = !!s.saverReason;
-      el("saver-cost").textContent =
-        s.saverReason ||
-        "Extra encoding may use high CPU and waits for full preparation. Approx. 1.81 Mbps per guest including one audio track. Mobile data charges may apply.";
-      const t = s.traffic,
-        q = s.saver;
-      el("traffic").textContent = [
-        q?.Warning,
-        q?.Reduced
-          ? "Data Saver uses " +
-            Math.round((100 * q.Reduced) / q.Original) +
-            "% of Original video bytes."
-          : "",
+      const t = s.traffic;
+      el("traffic").textContent =
         ready && t
-          ? "Guest video requests in the last minute: " +
-            t.original +
-            " full, " +
-            t.lite +
-            " saver. Estimated " +
+          ? t.original +
+            " guests requested video in the last minute. Estimated " +
             t.mbps.toFixed(2) +
             " Mbps combined. " +
             (t.bytes / 1e6).toFixed(1) +
             " MB sent. Calls and overhead extra."
-          : "",
-      ]
-        .filter(Boolean)
-        .join(" ");
+          : "";
 
       el("storage-cost").textContent =
         "Allow " +
-        (
-          (storage.estimate +
-            (input("saver").checked ? s.extraBytes || 0 : 0)) /
-          1e9
-        ).toFixed(2) +
+        (storage.estimate / 1e9).toFixed(2) +
         " GB including staging. Temporary by default. Saved copies remain after exit in " +
         storage.location +
         " (limit " +
@@ -449,14 +396,7 @@ function render() {
   }
   if (signed && ready && m && loaded !== s.generation) {
     loaded = s.generation;
-    quality.value = !host && s.saver?.Reduced ? "lite" : "original";
-    player.load(
-      m,
-      loaded,
-      prep,
-      sync?.state?.mediaTime,
-      quality.value === "lite",
-    );
+    player.load(m, loaded, prep, sync?.state?.mediaTime);
   }
   if (!ready && loaded !== -1) {
     loaded = -1;
@@ -539,7 +479,6 @@ action("quick-share", () => {
 action("prepare-btn", async () => {
   await post("prepare", {
     keep: input("keep-copy").checked,
-    saver: input("saver").checked,
     progressive: input("trial").checked,
     transcode: input("consent").checked,
   });

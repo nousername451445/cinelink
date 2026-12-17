@@ -39,7 +39,6 @@ type seat struct {
 }
 
 type App struct {
-	saver   pipeline.Saver
 	traffic deliveryStats
 
 	snapshot     pipeline.Snapshot
@@ -99,7 +98,6 @@ func (a *App) stopWork() {
 	a.trial = false
 	a.entry = nil
 	a.keep = false
-	a.saver = pipeline.Saver{}
 	a.traffic = deliveryStats{}
 	a.saved = 0
 	a.storageNote = ""
@@ -178,12 +176,6 @@ func (a *App) prepare(consent bool, opt Preparation) error {
 	}
 	if !m.CopyVideo && !consent {
 		return errors.New("video conversion needs host confirmation")
-	}
-	if opt.Saver {
-		if reason := pipeline.SaverReason(m); reason != "" {
-			return errors.New(reason)
-		}
-		opt.Progressive = false
 	}
 	a.stopWork()
 	ctx, cancel := context.WithCancel(a.ctx)

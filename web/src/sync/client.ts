@@ -115,12 +115,6 @@ export class Sync {
   command(action: string, mediaTime?: number) {
     this.send("command", { action, mediaTime });
   }
-  reload() {
-    this.sought = -1;
-    this.ack = -1;
-    this.stallVersion = -1;
-    if (this.state?.status === "playing") this.stall();
-  }
   toggle() {
     this.command(this.state?.status === "playing" ? "pause" : "play");
   }

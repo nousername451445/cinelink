@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-type Preparation struct{ Keep, Transcode, Progressive, Saver bool }
+type Preparation struct{ Keep, Transcode, Progressive bool }
 
 func (a *App) runPreparation(ctx context.Context, m probe.Movie, enc string, opt Preparation) error {
 	var dir string
@@ -22,10 +22,6 @@ func (a *App) runPreparation(ctx context.Context, m probe.Movie, enc string, opt
 	if opt.Keep {
 		profile := "fmp4-v1:" + enc
 		estimate := pipeline.Estimate(m)
-		if opt.Saver {
-			profile += ":saver-v1"
-			estimate += pipeline.SaverEstimate(m)
-		}
 		entry, e = retained.Open(ctx, a.opt.RetainedRoot, m, profile, int64(estimate), retained.Quota)
 		if e != nil {
 			return e
@@ -97,15 +93,7 @@ func (a *App) runPreparation(ctx context.Context, m probe.Movie, enc string, opt
 				a.mu.Unlock()
 			}
 		}
-		if opt.Saver {
-			var s pipeline.Saver
-			s, e = pipeline.PreparePair(job, m, dir, update)
-			a.mu.Lock()
-			a.saver = s
-			a.mu.Unlock()
-		} else {
-			e = pipeline.Run(job, m, dir, enc, update, flags)
-		}
+		e = pipeline.Run(job, m, dir, enc, update, flags)
 		if job.Err() != nil {
 			return context.Cause(job)
 		}
@@ -124,12 +112,6 @@ func (a *App) runPreparation(ctx context.Context, m probe.Movie, enc string, opt
 		return ctx.Err()
 	}
 	a.mu.Lock()
-	if entry != nil && entry.Reused && opt.Saver {
-		a.saver = pipeline.MeasureSaver(dir)
-		if a.saver.Reduced == 0 {
-			a.saver.Warning = "Saved copy only contains Original. Delete the copy and prepare again to retry Data Saver."
-		}
-	}
 	if entry != nil && entry.Prior > 0 {
 		a.storageNote = fmt.Sprintf("Rebuilt from the start. Reused %d verified segment sets.", entry.Replayed)
 	}
