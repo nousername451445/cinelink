@@ -2,7 +2,11 @@ package room
 
 import "math"
 
-// CanStart requires half the film, a conservative rate and twelve seconds of reserve.
+// CanStart caps the initial preparation threshold at two media minutes.
+// Short clips keep the half-duration trial. A slow producer must also cover
+// its predicted deficit over the remaining film plus a 12-second reserve.
+// Rebuffering inside the published window uses that same reserve without
+// demanding another two minutes of newly generated media.
 func CanStart(duration, end, start, rate float64) bool {
 	if duration <= 0 || start < 0 || start >= duration {
 		return false
@@ -10,7 +14,8 @@ func CanStart(duration, end, start, rate float64) bool {
 	if end >= duration {
 		return true
 	}
-	return rate > 0 && end >= duration/2 && end-start >= 12+math.Max(0, 1-rate)*(duration-start)
+	minimum := math.Min(120, duration/2)
+	return rate > 0 && end >= minimum && end-start >= 12+math.Max(0, 1-rate)*(duration-start)
 }
 func (r *Room) Window(duration, end, speed float64, complete bool) {
 	r.mu.Lock()

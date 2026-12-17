@@ -32,7 +32,10 @@ try {
       ),
     );
   }
+  assert.equal(await host.locator("#saver, #quality").count(), 0);
   await host.locator("#trial").check();
+  const duration = Number(process.env.TRIAL_LENGTH || 84);
+  const started = performance.now();
   await host.locator("#prepare-btn").click();
   const wait = (p, f, timeout = 25000) =>
     p.waitForFunction(f, null, { timeout });
@@ -62,7 +65,15 @@ try {
       await status(host),
       await status(guest),
     );
+    console.log(
+      "Prepare click to playback sample (ms)",
+      Math.round(performance.now() - started),
+    );
     assert(!info.delivery.complete && info.delivery.playable);
+    if (duration > 240) {
+      assert(info.delivery.preparedUntil >= 120);
+      assert(info.delivery.preparedUntil < duration / 2);
+    }
     assert((await status(guest))[0] < 8);
     const base = remote + "/hls/" + info.generation + "/";
     assert.equal((await fetch(base + "master.m3u8")).status, 401);
@@ -70,6 +81,8 @@ try {
       guest.request.get(base + file, { headers: { Range: "bytes=0-15" } });
     for (const f of [
       "manifest.json",
+      "lite.m3u8",
+      "saver-0.m4s",
       "source.m3u8",
       "video-9999.m4s",
       "../999/video.mp4",
@@ -87,7 +100,7 @@ try {
     );
     await join(guest, remote, "Guest");
     await wait(guest, () => !document.querySelector("#movie").paused);
-    await host.locator("#job").waitFor({ state: "hidden", timeout: 85000 });
+    await host.locator("#job").waitFor({ state: "hidden", timeout: 150000 });
     assert((await session()).delivery.complete);
     assert(
       await host.evaluate(
@@ -98,13 +111,17 @@ try {
     const [a, b] = await Promise.all([status(host), status(guest)]);
     console.log("rejoined", a, b);
     assert(Math.abs(a[0] - b[0]) < 0.3);
-    await host.locator("#seek").evaluate((s) => {
-      s.value = "77";
+    await host.locator("#seek").evaluate((s, at) => {
+      s.value = String(at);
       s.dispatchEvent(new Event("change"));
-    });
+    }, duration - 7);
     await Promise.all(
       [host, guest].map((p) =>
-        wait(p, () => document.querySelector("#movie").currentTime >= 83),
+        p.waitForFunction(
+          (at) => document.querySelector("#movie").currentTime >= at,
+          duration - 1,
+          { timeout: 25000 },
+        ),
       ),
     );
     await host.locator("#rotate").evaluate((b) => {

@@ -12,7 +12,7 @@ import (
 
 func TestReturnBrowser(t *testing.T)       { browserTrial(t, "return", "32", "320x180") }
 func TestProgressiveBrowsers(t *testing.T) { browserTrial(t, "progressive", "84", "320x180") }
-func TestSaverBrowsers(t *testing.T)       { browserTrial(t, "saver", "24", "1920x1080") }
+func TestEarlyStartBrowsers(t *testing.T)  { browserTrial(t, "progressive", "420", "320x180") }
 func browserTrial(t *testing.T, kind, duration, size string) {
 	if os.Getenv("FILM2GETHER_BROWSER_TRIAL") != "1" {
 		t.Skip("opt-in real-time browser trial")
@@ -28,6 +28,9 @@ func browserTrial(t *testing.T, kind, duration, size string) {
 	}
 	h, g := httptest.NewUnstartedServer(nil), httptest.NewUnstartedServer(nil)
 	opts := Options{Roots: []string{dir}, RetainedRoot: filepath.Join(dir, "saved"), AdminOrigin: "http://" + h.Listener.Addr().String(), GuestOrigin: "http://" + g.Listener.Addr().String(), Cache: dir, Grace: 5 * time.Second, Tunnel: "none", testRate: 1.4}
+	if duration == "420" {
+		opts.testRate = 5.5
+	}
 	a := New(t.Context(), opts)
 	defer a.Close()
 	h.Config.Handler = a.Handler(true, web.Files())
@@ -40,7 +43,7 @@ func browserTrial(t *testing.T, kind, duration, size string) {
 		t.Fatal(e)
 	}
 	cmd := exec.CommandContext(t.Context(), "node", "../../web/tests/"+kind+".mjs", h.URL, g.URL)
-	cmd.Env = append(os.Environ(), "TRIAL_KEY="+a.auth.Token())
+	cmd.Env = append(os.Environ(), "TRIAL_KEY="+a.auth.Token(), "TRIAL_LENGTH="+duration)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	if e := cmd.Run(); e != nil {

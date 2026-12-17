@@ -6,7 +6,7 @@ import (
 )
 
 func TestLeadPolicy(t *testing.T) {
-	if CanStart(7200, 3600, 0, .4) || CanStart(7200, 4320, 0, .4) || !CanStart(7200, 4333, 0, .4) || CanStart(7200, 3599, 0, 2) || CanStart(7200, 4900, 4800, .4) || CanStart(7200, 6000, 0, 0) || !CanStart(7200, 7200, 7199, 0) {
+	if CanStart(7200, 3600, 0, .4) || CanStart(7200, 4320, 0, .4) || !CanStart(7200, 4333, 0, .4) || CanStart(7200, 119, 0, 2) || CanStart(7200, 4900, 4800, .4) || CanStart(7200, 6000, 0, 0) || !CanStart(7200, 7200, 7199, 0) {
 		t.Fatal("lead rule")
 	}
 	r := New(time.Second)
@@ -46,6 +46,24 @@ func TestLeadPolicy(t *testing.T) {
 	r.Window(100, 100, 2, true)
 	if r.state.Version != v {
 		t.Fatal("completion restarted room")
+	}
+}
+
+func TestEarlyStartThreshold(t *testing.T) {
+	for _, tc := range []struct {
+		duration, end, start, rate float64
+		want                       bool
+	}{
+		{7200, 119.99, 0, 6, false}, {7200, 120, 0, 6, true},
+		{7200, 120, 0, 0, false}, {7200, 120, 0, .9, false},
+		{7200, 733, 0, .9, true}, {7200, 1800, 0, 1, true},
+		{7200, 1800, 4500, 6, false}, {7200, 4512, 4500, 1, true},
+		{7200, 4512, 4500, .8, false}, {7200, 7200, 7199, 0, true},
+		{84, 41, 0, 2, false}, {84, 42, 0, 2, true},
+	} {
+		if CanStart(tc.duration, tc.end, tc.start, tc.rate) != tc.want {
+			t.Errorf("unexpected start decision for %+v", tc)
+		}
 	}
 }
 
