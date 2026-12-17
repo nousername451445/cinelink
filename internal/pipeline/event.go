@@ -99,13 +99,23 @@ func (p *publisher) consume(ctx context.Context, final bool) error {
 	if e != nil {
 		return e
 	}
-	if final && !strings.HasSuffix(strings.TrimSpace(string(b)), "#EXT-X-ENDLIST") {
+	ended := strings.HasSuffix(strings.TrimSpace(string(b)), "#EXT-X-ENDLIST")
+	if !final && ended {
+		return nil
+	}
+	if final && !ended {
 		return errors.New("incomplete HLS output")
 	}
 	seq := 0
 	before := p.seq
 	var duration float64
-	for _, raw := range strings.Split(string(b), "\n") {
+	lines := strings.Split(string(b), "\n")
+	if final {
+		if e = reconcileTail(ctx, p.dir, lines, p.movie.Duration); e != nil {
+			return e
+		}
+	}
+	for _, raw := range lines {
 		line := strings.TrimSpace(raw)
 		if ext, ok := strings.CutPrefix(line, "#EXTINF:"); ok {
 			duration, e = strconv.ParseFloat(strings.TrimSuffix(ext, ","), 64)

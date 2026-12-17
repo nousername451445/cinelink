@@ -37,6 +37,9 @@ func publish(ctx context.Context, dir string, m probe.Movie) error {
 		return e
 	}
 	source := strings.Split(strings.TrimSpace(string(b)), "\n")
+	// VOD remains the compatibility path when the container duration also
+	// includes a longer audio or subtitle track. Keep the muxer's value if unsure.
+	_ = reconcileTail(ctx, dir, source, m.Duration)
 	lists := map[string]*strings.Builder{}
 	for _, name := range ids {
 		lists[name] = new(strings.Builder)
