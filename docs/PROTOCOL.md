@@ -59,4 +59,4 @@ A media event triggers refresh. Keep the player mounted for the same generation 
 
 Only committed names for this generation can be fetched. Playlist responses use no-store. The experimental EVENT path retains full history and appends ENDLIST only on successful producer exit. See [FFmpeg HLS](https://ffmpeg.org/ffmpeg-formats.html#hls-2) and [RFC 8216](https://www.rfc-editor.org/rfc/rfc8216#section-6.2.1).
 
-The host can request saver=true instead of progressive. The session saver object reports Original and Reduced video bytes, Encoder and Warning. A positive Reduced enables lite.m3u8, an independent single-video master referencing the same audio and captions. Quality changes reload the local player and use the existing stall handshake during playback. No quality preference is broadcast. The host traffic object estimates the mix from each guest’s last video request in the previous minute and counts guest HLS payload bytes.
+The host traffic object estimates aggregate Mbps from recent guest video requests and counts guest HLS file payload bytes. The preparation API rejects unknown fields, including the shelved saver flag.

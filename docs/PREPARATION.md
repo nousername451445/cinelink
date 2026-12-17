@@ -1,6 +1,8 @@
 # Preparation work log
 
-Branch feature/preparation-and-resume, clean main 0707b9652d3bf6aea7d9501e073c8707a0747a19, version 2.2.0. No release requested.
+The measurements through 11d5d80 describe the preserved branch feature/preparation-and-resume. For active scope and current checks see [project status](../PROJECT_STATUS.md). Data Saver tests in this historical record run only on the preserved branch.
+
+Baseline was clean main 0707b9652d3bf6aea7d9501e073c8707a0747a19, version 2.2.0. No release requested.
 
 ## 1. Baseline measured
 
@@ -40,22 +42,21 @@ $env:FILM2GETHER_BROWSER = 'C:\Program Files (x86)\Microsoft\Edge\Application\ms
 npm.cmd --prefix web ci
 npm.cmd --prefix web run build
 $env:FILM2GETHER_TEST_EDGES = '1'
-$env:FILM2GETHER_TEST_SAVER = '1'
 $env:FILM2GETHER_TEST_RECOVERY = '1'
-go test -count=1 -v -timeout 10m -run 'TestEvent|TestSaver|TestInterruptedReplay' ./internal/pipeline
+go test -count=1 -v -timeout 10m -run 'TestEvent|TestInterruptedReplay' ./internal/pipeline
 $env:FILM2GETHER_BROWSER_TRIAL = '1'
-go test -count=1 -v -timeout 9m -run 'TestReturnBrowser|TestProgressiveBrowsers|TestSaverBrowsers' ./internal/server
+go test -count=1 -v -timeout 9m -run 'TestReturnBrowser|TestProgressiveBrowsers|TestEarlyStartBrowsers' ./internal/server
 ```
 
 ### Next validation
 
-- [ ] Repeat the mixed-quality startup on a cold boot with and without hardware acceleration. Preserve the stage, elapsed time, warning and player state on failure. Keep a record of failed attempts.
-- [ ] Follow [the field test](FIELD-TEST.md) on the owner's laptop with the same authorized full-length film on AC power. Compare temporary VOD, retained cold and warm, Start after half and Data Saver as separate runs. Record time to first decoded frame and to completion, byte totals by viewer, peak disk, CPU and memory. Report the steady-state sample interval, p95, maximum, time over 300 ms and any recovery separately. The 10–15 minute wait is a target without full-film evidence.
+- [ ] Shelved on the preserved branch. Repeat the mixed-quality startup on a cold boot with and without hardware acceleration. Preserve the stage, elapsed time, warning and player state on failure. Keep a record of failed attempts.
+- [ ] Follow [the field test](FIELD-TEST.md) on the owner's laptop with the same authorized full-length film on AC power. Compare temporary VOD, retained cold and warm, and Start early as separate runs. Record time to first decoded frame and to completion, byte totals by viewer, peak disk, CPU and memory. Report the steady-state sample interval, p95, maximum, time over 300 ms and any recovery separately. The 10–15 minute wait is a target without full-film evidence.
 - [ ] Repeat with one and four remote guests, calls, mobile data, an unstable hotspot, Safari and iPhone, Firefox and Chrome. Include sleep and wake, low disk, next-day restoration, movie and tunnel changes. Keep early playback opt-in.
 - [ ] Before changing recovery, interrupt generation and publication around multiple keyframes and validate decoded coverage against an uninterrupted run. Keep the rebuild path until frame timestamps, audio priming and cues can all be matched across a true restart boundary.
 
 ## Local build record
 
 - [x] At commit 11d5d80 the dependency audit reported zero vulnerabilities. GoReleaser built a local snapshot in 93 seconds with publishing and announcements disabled. All six SHA-256 checksums matched. Each archive contained the expected executable, license and preparation guide. Go build metadata matched that commit and the intended OS and architecture for Windows, macOS and Linux on amd64 and arm64. Each archived executable matched its build output byte for byte.
-- [ ] Run the race detector on a cgo-enabled runner with a C compiler. This Windows installation has cgo disabled and no C compiler. Run the NSIS installer, upgrade and removal checks on a packaging runner. NSIS was unavailable here. Cross-compilation leaves physical Arm, macOS and Linux execution unverified.
+- [ ] Run the race detector on a cgo-enabled runner with a C compiler. This local Windows installation has cgo disabled and no C compiler. Hosted CI results after the original local work are linked from PROJECT_STATUS.md. Run the NSIS installer, upgrade and removal checks on a packaging runner. NSIS was unavailable here. Cross-compilation leaves physical Arm, macOS and Linux execution unverified.
 - [ ] Keep the release version unchanged until field testing and owner review. No remote workflow, version tag or public release was triggered by these local checks.

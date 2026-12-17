@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-* Opt-in local prepared media and playback bookmarks, experimental early Original playback and an optional Data Saver rendition. Partial recovery verifies identical split fragments and reruns FFmpeg from the beginning. See docs/PREPARATION.md for the measured scope.
+* Opt-in local prepared media and playback bookmarks, experimental early Original playback with a speed check and a two-minute initial content threshold for long films. Data Saver is shelved. A single reported edge disconnect no longer withdraws a tunnel with another registered connection. Partial recovery verifies identical split fragments and reruns FFmpeg from the beginning. See docs/PREPARATION.md for the measured scope.
 
 ## [FILM2GETHER 2.2.0](https://github.com/nousername451445/film2gether/releases/tag/v2.2.0)
 

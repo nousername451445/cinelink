@@ -110,9 +110,9 @@ After validation use Resume or Start over. The room stays paused until the host 
 
 ## Playback and quality options
 
-Use the host panel after choosing a movie. Leave both options off for the regular fully prepared movie. All preparation runs on the host.
+Use the host panel after choosing a movie. Leave early playback off for the regular fully prepared movie. All preparation runs on the host.
 
-* **Start after half** is an experimental choice for copy-compatible H.264 movies at least 30 seconds long. It waits longer if speed or reserve is insufficient. The lighter part of the timeline shows prepared media. Stay inside that range. Native HLS viewers should join before preparation or after completion.
-* **Data Saver** creates one extra H.264 video at up to 720p. Only eligible SDR sources are offered. It can consume significant CPU, disk and time and disables early playback. Guests start on the smaller version when available. Switch in Settings. Playback can briefly pause while the new stream loads. If the smaller copy fails, review the warning before using Original. Each guest consumes host upload and possibly metered mobile data. The estimate excludes call traffic, retries and protocol overhead.
+* **Start early** is an experimental choice for copy-compatible H.264 movies at least 30 seconds long. It checks after two minutes of movie content or half a short clip, whichever comes first. Slow preparation can require a longer wait. This is a content threshold, not an estimate of elapsed time. The lighter part of the timeline shows prepared media. Stay inside that range. Native HLS viewers should join before preparation or after completion.
+* Guests watch at the prepared resolution. Each guest consumes host upload and possibly metered mobile data. The estimate excludes call traffic, retries and protocol overhead.
 
 While keeping a copy, **Keep finishing locally** ends sharing and leaves the job running. Close the tab if desired, but leave the program and laptop running. **Save and stop** ends sharing and stops preparation. Exit the tray app separately. On another day select the same source and options. Only fully validated copies skip FFmpeg. Incomplete progressive jobs can reuse identical split segments on supported disks but still read and process the source from the start.
