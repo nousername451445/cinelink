@@ -42,6 +42,7 @@ func (a *App) runPreparation(ctx context.Context, m probe.Movie, enc string, opt
 	a.entry = entry
 	if entry != nil {
 		a.saved = entry.Position()
+		a.room.AwaitChoice(a.saved > 0)
 		if entry.Reused {
 			a.storageNote = "Verified saved copy. No encoding needed."
 		} else {
@@ -237,6 +238,7 @@ func (a *App) storage(action string, generation int) error {
 		if e := entry.Save(0); e != nil {
 			return e
 		}
+		a.room.AwaitChoice(false)
 		if action == "restart" {
 			a.room.Restore(0)
 		}

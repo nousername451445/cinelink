@@ -73,7 +73,7 @@ func (a *App) Handler(admin bool, ui fs.FS) http.Handler {
 			if a.stage == "ready" {
 				end = a.movie.Duration
 			}
-			v["delivery"] = map[string]any{"playable": a.stage == "ready" || a.early, "complete": a.stage == "ready", "preparedUntil": end, "speed": a.snapshot.Speed, "holding": a.room.Holding(), "trial": a.trial}
+			v["delivery"] = map[string]any{"playable": a.stage == "ready" || a.early, "complete": a.stage == "ready", "preparedUntil": end, "speed": a.snapshot.Speed, "holding": a.room.Holding(), "trial": a.trial, "ownerStarts": a.room.OwnerStarts()}
 			v["ice"] = a.opt.ICE
 		}
 		if admin {

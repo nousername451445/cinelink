@@ -81,6 +81,7 @@ export type Session = {
     speed: number;
     holding: boolean;
     trial: boolean;
+    ownerStarts: boolean;
   };
   progress: { Percent: number; ETA: number; Stage: string };
   generation: number;

@@ -41,23 +41,24 @@ type Peer struct {
 	Stop       func()
 }
 type Room struct {
-	available, speed float64
-	growing, hold    bool
-	mu               sync.Mutex
-	changes          chan struct{}
-	settled          float64
-	peers            map[string]*Peer
-	known            map[string]bool
-	members          map[string]string
-	hosts            map[string]bool
-	epoch            map[string]int
-	state            State
-	duration         float64
-	wantPlay, resume bool
-	ready            map[string]bool
-	history          []Chat
-	grace            time.Duration
-	now              func() time.Time
+	choosing, ownerStarts bool
+	available, speed      float64
+	growing, hold         bool
+	mu                    sync.Mutex
+	changes               chan struct{}
+	settled               float64
+	peers                 map[string]*Peer
+	known                 map[string]bool
+	members               map[string]string
+	hosts                 map[string]bool
+	epoch                 map[string]int
+	state                 State
+	duration              float64
+	wantPlay, resume      bool
+	ready                 map[string]bool
+	history               []Chat
+	grace                 time.Duration
+	now                   func() time.Time
 }
 
 func New(grace time.Duration) *Room {
@@ -161,12 +162,34 @@ func (r *Room) Bookmark() (float64, uint64) {
 	}
 	return r.position(r.now().UnixMilli()), r.state.Version
 }
+
+// Guard a saved screening before exposing its media to any connected peer.
+func (r *Room) AwaitChoice(pending bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.choosing = pending
+	if pending {
+		r.ownerStarts = true
+	}
+}
+func (r *Room) OwnerStarts() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.ownerStarts
+}
 func (r *Room) Restore(pos float64) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.resume = false
 	r.wantPlay = false
+	r.choosing = false
 	r.set("paused", pos, r.now().UnixMilli())
+}
+func (r *Room) confirmed(now int64) float64 {
+	if r.state.Status == "waiting" {
+		return r.settled
+	}
+	return r.position(now)
 }
 func (r *Room) position(now int64) float64 {
 	t := r.state.MediaTime
@@ -188,6 +211,10 @@ func (r *Room) wait(t float64, play bool) {
 func (r *Room) Media(duration float64) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if duration == 0 {
+		r.choosing = false
+		r.ownerStarts = false
+	}
 	r.duration = duration
 	r.growing = false
 	r.hold = false
@@ -232,7 +259,7 @@ func (r *Room) Disconnect(p *Peer) {
 		}
 		delete(r.known, p.Role)
 		r.resume = r.resume || r.state.Status == "playing" || r.state.Status == "waiting" && r.wantPlay
-		r.set("paused", r.position(r.now().UnixMilli()), r.now().UnixMilli())
+		r.set("paused", r.confirmed(r.now().UnixMilli()), r.now().UnixMilli())
 		r.broadcast(Event{"type": "disconnect", "role": p.Role})
 	})
 }
@@ -247,7 +274,7 @@ func (r *Room) Revoke() {
 	r.broadcast(Event{"type": "clear"})
 	r.history = nil
 	r.resume = false
-	r.set("paused", r.position(r.now().UnixMilli()), r.now().UnixMilli())
+	r.set("paused", r.confirmed(r.now().UnixMilli()), r.now().UnixMilli())
 	r.presence()
 }
 func (r *Room) Close() {
@@ -268,16 +295,17 @@ func (r *Room) Handle(p *Peer, m Message, received int64) {
 	case "ping":
 		r.send(p, Event{"type": "pong", "t0": m.T0, "t1": received, "t2": now})
 	case "command":
-		if r.duration <= 0 {
+		if r.duration <= 0 || r.choosing || (r.ownerStarts && p.Role != "host") {
 			return
 		}
 		switch m.Action {
 		case "play":
+			r.ownerStarts = false
 			r.wait(r.position(now), true)
 		case "pause":
 			r.resume = false
 			r.wantPlay = false
-			r.set("paused", r.position(now), now)
+			r.set("paused", r.confirmed(now), now)
 		case "seek":
 			if r.growing && m.MediaTime > r.available-6 {
 				r.send(p, Event{"type": "unavailable", "preparedUntil": r.available})

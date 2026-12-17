@@ -10,6 +10,7 @@ import (
 	"time"
 )
 
+func TestReturnBrowser(t *testing.T)       { browserTrial(t, "return", "32", "320x180") }
 func TestProgressiveBrowsers(t *testing.T) { browserTrial(t, "progressive", "84", "320x180") }
 func TestSaverBrowsers(t *testing.T)       { browserTrial(t, "saver", "24", "1920x1080") }
 func browserTrial(t *testing.T, kind, duration, size string) {
@@ -26,7 +27,7 @@ func browserTrial(t *testing.T, kind, duration, size string) {
 		t.Fatal(e)
 	}
 	h, g := httptest.NewUnstartedServer(nil), httptest.NewUnstartedServer(nil)
-	opts := Options{AdminOrigin: "http://" + h.Listener.Addr().String(), GuestOrigin: "http://" + g.Listener.Addr().String(), Cache: dir, Grace: 5 * time.Second, Tunnel: "none", testRate: 1.4}
+	opts := Options{Roots: []string{dir}, RetainedRoot: filepath.Join(dir, "saved"), AdminOrigin: "http://" + h.Listener.Addr().String(), GuestOrigin: "http://" + g.Listener.Addr().String(), Cache: dir, Grace: 5 * time.Second, Tunnel: "none", testRate: 1.4}
 	a := New(t.Context(), opts)
 	defer a.Close()
 	h.Config.Handler = a.Handler(true, web.Files())

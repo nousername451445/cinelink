@@ -62,6 +62,7 @@ input("saver").onchange = () => {
   render();
 };
 let lastReady: boolean | undefined;
+let lastStage = "";
 let selectedGeneration = -1;
 function iconState(id: string, on: boolean, label: string) {
   const b = button(id);
@@ -196,9 +197,6 @@ function render() {
   el("quality-field").hidden = !s.saver?.Reduced;
   el("quality-warning").hidden = !signed || !blocked;
   el("quality-error").textContent = s.saver?.Warning || "";
-  if (blocked)
-    el("screen-note").textContent =
-      "Confirm Original below before loading video.";
   const storage = s.storage;
   el("returning").hidden = !(host && signed && ready && storage?.bookmark);
   if (storage?.bookmark)
@@ -213,10 +211,15 @@ function render() {
       : m?.Name
         ? "Review movie"
         : "Choose movie";
-  if (ready !== lastReady) {
+  if (
+    ready !== lastReady ||
+    (s.stage === "selected" &&
+      (lastStage !== "selected" || selectedGeneration !== s.generation))
+  ) {
     panel.open = !!m?.Name && (!ready || !!storage?.keep);
     lastReady = ready;
   }
+  lastStage = s.stage;
   el("roster").hidden = !signed;
   button("gear").disabled = !signed;
   if (!signed && (pseudo() || document.fullscreenElement))
@@ -259,35 +262,41 @@ function render() {
           ? "Start preparation in Movie details."
           : "Choose a movie from your library."
         : "Waiting for the host to prepare the movie.";
+  if (blocked)
+    el("screen-note").textContent =
+      "Confirm Original below before loading video.";
   const progress = el<HTMLProgressElement>("progress");
   progress.hidden = !prep;
   progress.value = s.progress.Percent;
   if (s.error) notice(s.error);
+  const waitOwner = !host && !!s.delivery?.ownerStarts;
+  const canControl = signed && ready && !waitOwner && !storage?.bookmark;
   for (const id of transport)
-    (el(id) as HTMLButtonElement).disabled = !signed || !ready;
+    (el(id) as HTMLButtonElement).disabled = !canControl;
   const d = s.delivery;
-  el("job").hidden = !signed || !prep;
-  el("job").textContent = d?.holding
-    ? "Preparing more video…"
-    : d?.trial
-      ? "Prepared " +
-        time(d.preparedUntil) +
-        " of " +
-        time(m?.Duration || 0) +
-        " · " +
-        d.speed.toFixed(2) +
-        "× · " +
-        s.progress.Percent +
-        "%"
-      : s.progress.Stage;
+  el("job").hidden = !signed || (!prep && !waitOwner);
+  el("job").textContent = waitOwner
+    ? "Waiting for the host to start the screening."
+    : d?.holding
+      ? "Preparing more video…"
+      : d?.trial
+        ? "Prepared " +
+          time(d.preparedUntil) +
+          " of " +
+          time(m?.Duration || 0) +
+          " · " +
+          d.speed.toFixed(2) +
+          "× · " +
+          s.progress.Percent +
+          "%"
+        : s.progress.Stage;
   input("seek").style.setProperty(
     "--available",
     (d && !d.complete ? (100 * d.preparedUntil) / (m?.Duration || 1) : 100) +
       "%",
   );
   button("forward").disabled =
-    !signed ||
-    !ready ||
+    !canControl ||
     !!(d && !d.complete && movie.currentTime + 16 > d.preparedUntil);
   input("seek").max = String(m?.Duration || 1);
   el("duration").textContent = time(m?.Duration || 0);

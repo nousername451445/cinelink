@@ -106,7 +106,7 @@ If the tunnel restarts, copy and resend the latest invite. Refreshing the browse
 
 Choose the movie from the host panel and enable **Keep or reuse a prepared copy** before starting. Select the same file and option again to validate and reuse it. The command-line auto-start and unchecked option use temporary storage. On a shared computer others using your OS account may see retained media. The host panel shows the per-user location and estimated space. The 20 GiB store removes older inactive entries first. Only one retained screening can use the store at once.
 
-After validation use Resume or Start over. The room stays paused until someone presses Play. Invite guests with a fresh link. Clear progress removes the bookmark independently. Delete prepared copy ends sharing and removes only generated files. A surviving bookmark requires preparation again if the copy was deleted or evicted. A change to tracks, subtitles or source can invalidate reuse.
+After validation use Resume or Start over. The room stays paused until the host presses Play. Everyone can control playback after that. Invite guests with a fresh link. Clear progress removes the bookmark independently. Delete prepared copy ends sharing and removes only generated files. A surviving bookmark requires preparation again if the copy was deleted or evicted. A change to tracks, subtitles or source can invalidate reuse.
 
 ## Playback and quality options
 

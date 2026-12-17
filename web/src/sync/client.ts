@@ -164,6 +164,8 @@ export class Sync {
   private tick() {
     const s = this.state;
     if (!s || !movie.currentSrc || movie.readyState < 1) return;
+    // Do not acknowledge a seek at a stale EVENT playlist edge.
+    if (s.status === "waiting" && s.mediaTime > movie.duration + 0.12) return;
     const dest = Math.min(movie.duration, expected(s, this.now()));
     if (!Number.isFinite(dest)) return;
     if (s.status !== "playing") {

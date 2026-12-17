@@ -48,3 +48,34 @@ func TestLeadPolicy(t *testing.T) {
 		t.Fatal("completion restarted room")
 	}
 }
+
+func TestHostDecidesResume(t *testing.T) {
+	r := New(time.Second)
+	host, guest := peer("host"), peer("guest")
+	r.Connect(host)
+	r.Connect(guest)
+	r.AwaitChoice(true)
+	r.Media(90)
+	command := func(p *Peer, action string) {
+		r.Handle(p, Message{V: 1, Type: "command", Action: action, MediaTime: 55}, 0)
+	}
+	command(guest, "play")
+	command(host, "seek")
+	if r.state.Status != "paused" || r.state.MediaTime != 0 {
+		t.Fatal("bypassed choice")
+	}
+	r.Restore(20)
+	command(guest, "play")
+	if r.state.Status != "paused" || r.state.MediaTime != 20 {
+		t.Fatal("guest started restored room")
+	}
+	command(host, "play")
+	if r.state.Status != "waiting" || r.OwnerStarts() {
+		t.Fatal("host could not start")
+	}
+	command(guest, "seek")
+	command(host, "pause")
+	if pos, _ := r.Bookmark(); pos != 20 {
+		t.Fatal("unacknowledged seek replaced position", pos)
+	}
+}
