@@ -64,6 +64,51 @@ func discover(kind, line string) string {
 	}
 	return ""
 }
+
+// Losing one edge connection must not withdraw a still-working origin.
+// A printed URL alone does not prove registration or guest DNS resolution.
+var connIndex = regexp.MustCompile("(?:^|\\s)connIndex=([0-9]+)(?:\\s|$)")
+
+type quickRoute struct {
+	url         string
+	connections map[string]bool
+}
+
+func (q *quickRoute) observe(line string) string {
+	if u := discover("cloudflared", line); u != "" {
+		q.url = u
+	}
+	connected := strings.Contains(line, "Registered tunnel connection")
+	lost := strings.Contains(line, "Connection terminated") ||
+		strings.Contains(line, "Retrying connection in") ||
+		strings.Contains(line, "Failed to serve tunnel connection")
+	if connected || lost {
+		index := ""
+		if m := connIndex.FindStringSubmatch(line); m != nil {
+			index = m[1]
+		}
+		if connected {
+			if q.connections == nil {
+				q.connections = make(map[string]bool)
+			}
+			if index != "" {
+				delete(q.connections, "")
+			}
+			if index != "" || len(q.connections) == 0 {
+				q.connections[index] = true
+			}
+		} else if index == "" || q.connections[""] {
+			clear(q.connections)
+		} else {
+			delete(q.connections, index)
+		}
+	}
+	if len(q.connections) == 0 {
+		return ""
+	}
+	return q.url
+}
+
 func (p *Provider) Start(local string) (string, error) {
 	p.mu.Lock()
 	if p.cancel != nil {
@@ -122,26 +167,23 @@ func (p *Provider) Start(local string) (string, error) {
 			}
 			go func() { err := proc.Run(attempt, "", path, args, false, wr, wr); wr.Close(); exit <- err }()
 			scanner := bufio.NewScanner(rd)
-			var pending string
+			var route quickRoute
 			live := false
 			var registered time.Time
 			for scanner.Scan() {
-				s := discover(p.kind, scanner.Text())
+				var s string
 				if p.kind == "cloudflared" {
-					if s != "" {
-						pending = s
-					}
-					// Allow the agent to restore its existing route before replacing it.
-					line := scanner.Text()
-					if live && (strings.Contains(line, "Connection terminated") || strings.Contains(line, "Retrying connection in") || strings.Contains(line, "Failed to serve tunnel connection")) {
-						live = false
-						p.change("", "Reconnecting")
-						timer.Reset(45 * time.Second)
-					}
-					if live || !strings.Contains(line, "Registered tunnel connection") {
+					s = route.observe(scanner.Text())
+					if live {
+						if s == "" {
+							live = false
+							p.change("", "Reconnecting")
+							timer.Reset(45 * time.Second)
+						}
 						continue
 					}
-					s = pending
+				} else {
+					s = discover(p.kind, scanner.Text())
 				}
 				if s == "" {
 					continue
@@ -169,7 +211,7 @@ func (p *Provider) Start(local string) (string, error) {
 				delay = time.Second
 			}
 			if !announced && (failures >= 3 || p.kind == "ngrok") {
-				if pending != "" {
+				if route.url != "" {
 					first <- result{err: errors.New("Cloudflare issued an address but could not connect. Retry Start sharing.")}
 					return
 				}

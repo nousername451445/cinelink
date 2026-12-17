@@ -13,3 +13,7 @@ Stopping sharing, resetting an invitation or switching movies closes guest socke
 FFmpeg and FFprobe parse local media and receive filesystem access under the host’s OS account. Keep those tools and the agent updated. Use trustworthy local files. FILM2GETHER starts subprocesses directly, constrains accepted input formats and protocols, and keeps generated output in private session directories.
 
 On Windows the launcher prefers working tools on PATH. It checks SHA-256 digests for tools it downloads and manages. The supplied Windows 2.1.0 installers are unsigned. A checksum verifies a file against the published manifest. Obtain both from a trusted release.
+
+## Saved screenings
+
+Hosts who enable **Keep or reuse a prepared copy** retain playable media and a bookmark on their computer. Anyone using the same OS account may have access to those files. Use **Delete prepared copy** to remove generated media and **Clear progress** to reset a bookmark. The cache excludes invite tokens, session cookies, chat and calls. Temporary jump sections are separate from retained media.

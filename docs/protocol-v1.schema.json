@@ -330,6 +330,9 @@
             "mediaTime": {
               "type": "number"
             },
+            "window": { "type": "integer", "minimum": 1 },
+            "offset": { "type": "number", "minimum": 0 },
+            "preparing": { "type": "boolean" },
             "serverTime": {
               "type": "integer",
               "minimum": 0
@@ -532,6 +535,27 @@
       "required": [
         "v",
         "type"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "unavailable"
+        },
+        "preparedUntil": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "preparedUntil"
       ],
       "additionalProperties": false
     }

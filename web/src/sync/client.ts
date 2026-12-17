@@ -116,7 +116,11 @@ export class Sync {
     this.send("command", { action, mediaTime });
   }
   toggle() {
-    this.command(this.state?.status === "playing" ? "pause" : "play");
+    this.command(
+      this.state?.preparing || this.state?.status === "playing"
+        ? "pause"
+        : "play",
+    );
   }
   private apply(s: State) {
     this.state = s;
@@ -157,8 +161,22 @@ export class Sync {
   }
   private tick() {
     const s = this.state;
-    if (!s || !movie.currentSrc || movie.readyState < 1) return;
-    const dest = Math.min(movie.duration, expected(s, this.now()));
+    if (
+      !s ||
+      s.preparing ||
+      !movie.currentSrc ||
+      movie.readyState < 1 ||
+      (s.window ?? 0) !== Number(movie.dataset.window ?? 0)
+    )
+      return;
+    const offset = s.offset ?? 0;
+    // Do not acknowledge a seek at a stale EVENT playlist edge.
+    if (s.status === "waiting" && s.mediaTime - offset > movie.duration + 0.12)
+      return;
+    const dest = Math.max(
+      0,
+      Math.min(movie.duration, expected(s, this.now()) - offset),
+    );
     if (!Number.isFinite(dest)) return;
     if (s.status !== "playing") {
       if (this.sought !== s.version && !movie.seeking) {

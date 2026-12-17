@@ -49,11 +49,13 @@ export async function observePlayback(host: Page, guest: Page) {
     drift.push(Math.abs(a - b));
   }
   const after = processSample();
-  console.log(
-    "Largest sampled playback difference:",
-    Math.round(1000 * Math.max(...drift)),
-    "ms",
-  );
+  const sorted = [...drift].sort((a, b) => a - b);
+  console.log("Steady playback at nominal 500 ms intervals", {
+    samples: drift.length,
+    p95ms: Math.round(1000 * sorted[Math.ceil(0.95 * sorted.length) - 1]),
+    maxMs: Math.round(1000 * sorted[sorted.length - 1]),
+    samplesAtOrOver300ms: drift.filter((d) => d >= 0.3).length,
+  });
   if (before && after)
     console.log(
       "FILM2GETHER playback sample:",

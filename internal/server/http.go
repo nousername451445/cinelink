@@ -5,6 +5,8 @@ import (
 	"errors"
 	"film2gether/internal/auth"
 	"film2gether/internal/config"
+	"film2gether/internal/pipeline"
+	"film2gether/internal/retained"
 	"film2gether/internal/room"
 	"film2gether/internal/tunnel"
 	"film2gether/internal/ws"
@@ -19,6 +21,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -65,9 +68,17 @@ func (a *App) Handler(admin bool, ui fs.FS) http.Handler {
 		v := map[string]any{"role": role, "joined": joined, "passphrase": !admin && a.auth.Protected(), "stage": a.stage, "progress": a.progress, "generation": a.generation}
 		if admin || joined {
 			v["movie"] = a.movie
+			end := a.snapshot.Until
+			if a.stage == "ready" {
+				end = a.movie.Duration
+			}
+			priority, window, pending := a.room.JumpStatus()
+			v["delivery"] = map[string]any{"priority": priority, "window": window, "pending": pending.Target, "playable": a.stage == "ready" || a.early, "complete": a.stage == "ready", "preparedUntil": end, "speed": a.snapshot.Speed, "holding": a.room.Holding(), "trial": a.trial, "ownerStarts": a.room.OwnerStarts()}
 			v["ice"] = a.opt.ICE
 		}
 		if admin {
+			v["traffic"] = a.traffic.report(a.movie)
+			v["storage"] = map[string]any{"location": a.opt.RetainedRoot, "quota": retained.Quota, "estimate": pipeline.Estimate(a.movie), "keep": a.keep, "active": a.entry != nil, "bookmark": a.saved, "note": a.storageNote}
 			v["error"] = a.problem
 			v["encoder"] = a.encoder
 			v["roots"] = a.opt.Roots
@@ -80,7 +91,10 @@ func (a *App) Handler(admin bool, ui fs.FS) http.Handler {
 		jsonOut(w, v)
 	})
 	mux.HandleFunc("POST /api/join", func(w http.ResponseWriter, r *http.Request) {
-		var req struct{ Name, Token, Passphrase string }
+		var req struct {
+			Name, Token, Passphrase string
+			Native                  bool
+		}
 		if !body(w, r, &req) {
 			return
 		}
@@ -91,6 +105,13 @@ func (a *App) Handler(admin bool, ui fs.FS) http.Handler {
 		}
 		a.accounts.Lock()
 		defer a.accounts.Unlock()
+		a.mu.RLock()
+		trial := a.trial
+		a.mu.RUnlock()
+		if req.Native && trial {
+			http.Error(w, "Native HLS needs the completed movie. Join again after preparation.", 409)
+			return
+		}
 		session, e := a.auth.Join(admin, req.Token, req.Passphrase, cookie(r, admin))
 		if e != nil {
 			status := 403
@@ -105,7 +126,7 @@ func (a *App) Handler(admin bool, ui fs.FS) http.Handler {
 		}
 		id := a.auth.ID(admin, session)
 		a.nextJoin++
-		a.seats[id] = seat{name: req.Name, join: a.nextJoin}
+		a.seats[id] = seat{name: req.Name, join: a.nextJoin, native: req.Native}
 		a.room.Reserve(id, req.Name)
 		http.SetCookie(w, &http.Cookie{Name: cookieName(admin), Value: session, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: tunnel.Secure(r.Header.Get("Origin"))})
 		jsonOut(w, map[string]any{"ok": true, "join": a.nextJoin})
@@ -154,19 +175,39 @@ func (a *App) Handler(admin bool, ui fs.FS) http.Handler {
 		}
 		file := r.PathValue("file")
 		a.mu.RLock()
-		if a.stage != "ready" || r.PathValue("id") != strconv.Itoa(a.generation) || !asset.MatchString(file) {
+		dir, reader, snapshot := a.dir, &a.readers, a.snapshot
+		id := r.PathValue("id")
+		primary := strconv.Itoa(a.generation)
+		allowed := id == primary && (a.stage == "ready" || a.early && snapshot.Files[file])
+		if j := a.jump; j != nil && a.early && id == primary+"-"+strconv.FormatUint(j.id, 10) {
+			_, active, _ := a.room.JumpStatus()
+			dir, reader, snapshot = j.dir, &j.readers, j.snap
+			allowed = active.ID == j.id && snapshot.Files[file]
+		}
+		if !allowed || !asset.MatchString(file) {
 			a.mu.RUnlock()
 			http.NotFound(w, r)
 			return
 		}
-		root, e := os.OpenRoot(a.dir)
+		if list, ok := snapshot.Lists[file]; ok {
+			a.mu.RUnlock()
+			w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
+			http.ServeContent(w, r, file, time.Time{}, strings.NewReader(list))
+			return
+		}
+		root, e := os.OpenRoot(dir)
 		if e != nil {
 			a.mu.RUnlock()
 			http.NotFound(w, r)
 			return
 		}
+		gen := a.generation
 		f, e := root.Open(file)
 		root.Close()
+		if e == nil {
+			reader.Add(1)
+			defer reader.Done()
+		}
 		a.mu.RUnlock()
 		if e != nil {
 			http.NotFound(w, r)
@@ -179,6 +220,17 @@ func (a *App) Handler(admin bool, ui fs.FS) http.Handler {
 			return
 		}
 		w.Header().Set("Content-Type", map[string]string{".m3u8": "application/vnd.apple.mpegurl", ".mp4": "video/mp4", ".m4s": "video/iso.segment", ".vtt": "text/vtt"}[filepath.Ext(file)])
+		if !admin && r.Method == "GET" {
+			id := a.auth.ID(false, cookie(r, false))
+			counter := &counted{ResponseWriter: w}
+			http.ServeContent(counter, r, file, st.ModTime(), f)
+			a.mu.Lock()
+			if gen == a.generation && id != "" {
+				a.traffic.record(id, file, counter.n)
+			}
+			a.mu.Unlock()
+			return
+		}
 		http.ServeContent(w, r, file, st.ModTime(), f)
 	})
 	if admin {
@@ -290,9 +342,20 @@ func (a *App) adminRoutes(mux *http.ServeMux) {
 		reply(w, e)
 	})
 	mux.HandleFunc("POST /api/prepare", func(w http.ResponseWriter, r *http.Request) {
-		var b struct{ Transcode bool }
+		var b Preparation
 		if body(w, r, &b) {
-			reply(w, a.Prepare(b.Transcode))
+			a.op.Lock()
+			defer a.op.Unlock()
+			reply(w, a.prepare(b.Transcode, b))
+		}
+	})
+	mux.HandleFunc("POST /api/storage", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Action     string
+			Generation int
+		}
+		if body(w, r, &req) {
+			reply(w, a.storage(req.Action, req.Generation))
 		}
 	})
 	mux.HandleFunc("POST /api/invite", func(w http.ResponseWriter, r *http.Request) {

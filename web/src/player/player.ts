@@ -19,8 +19,17 @@ function label(lang: string, title: string) {
   }
   return title && title !== lang ? language + " · " + title : language;
 }
+export function nativePlayback() {
+  return (
+    !!movie.canPlayType("application/vnd.apple.mpegurl") &&
+    (!Hls.isSupported() ||
+      (/AppleWebKit/.test(navigator.userAgent) &&
+        !/Chrome|Chromium|Edg|Android/.test(navigator.userAgent)))
+  );
+}
 export class Player {
   private hls?: Hls;
+  private generation?: number;
   private native = false;
   private nativeHandler?: () => void;
   unload() {
@@ -35,15 +44,26 @@ export class Player {
     movie.replaceChildren();
     movie.load();
   }
-  load(m: Movie, generation: number) {
+  load(
+    m: Movie,
+    generation: number,
+    growing = false,
+    pos = 0,
+    windowID = 0,
+    offset = 0,
+  ) {
+    // Different tracks can share a language. Keep exact choices when switching
+    // between the main playlist and a temporary section of the same film.
+    const sameFilm = this.generation === generation;
+    const selectedAudio = audio.value,
+      selectedSubs = subs.value;
+    this.generation = generation;
     this.unload();
-    const base = "/hls/" + generation + "/",
+    movie.dataset.window = String(windowID);
+    movie.dataset.offset = String(offset);
+    const base = "/hls/" + generation + (windowID ? "-" + windowID : "") + "/",
       source = base + "master.m3u8";
-    this.native =
-      !!movie.canPlayType("application/vnd.apple.mpegurl") &&
-      (!Hls.isSupported() ||
-        (/AppleWebKit/.test(navigator.userAgent) &&
-          !/Chrome|Chromium|Edg|Android/.test(navigator.userAgent)));
+    this.native = nativePlayback();
     const languages = m.Audio || [],
       captions = m.Subtitles || [];
     audio.replaceChildren();
@@ -68,11 +88,13 @@ export class Player {
     const savedAudio = preference(localStorage, "audio");
     const savedSubs = preference(localStorage, "subtitles");
     const ai = languages.findIndex((t) => t.Language === savedAudio);
-    audio.value = String(ai < 0 ? (languages.length ? 0 : -1) : ai);
+    audio.value = sameFilm
+      ? selectedAudio
+      : String(ai < 0 ? (languages.length ? 0 : -1) : ai);
     const si = captions.findIndex(
       (t) => t.Supported && t.Language === savedSubs,
     );
-    subs.value = si < 0 ? "off" : String(si);
+    subs.value = sameFilm ? selectedSubs : si < 0 ? "off" : String(si);
     const applyAudio = () => {
       const n = Number(audio.value);
       if (n < 0) return;
@@ -120,6 +142,14 @@ export class Player {
     } else if (Hls.isSupported()) {
       const h = (this.hls = new Hls({
         enableWorker: false,
+        ...(growing
+          ? {
+              startPosition: pos,
+              lowLatencyMode: false,
+              liveSyncDurationCount: Math.ceil(m.Duration) + 1,
+              liveMaxLatencyDurationCount: Infinity,
+            }
+          : {}),
         maxBufferLength: 30,
         backBufferLength: 12,
         capLevelToPlayerSize: true,

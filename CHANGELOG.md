@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+* Start watching compatible H.264 movies while preparation continues. The room waits if preparation falls behind.
+* Enable **Allow jumps ahead** to prepare a later section on demand. Pause to cancel a pending jump.
+* Keep a verified local copy and resume from the last confirmed position. An interrupted job reruns FFmpeg and can reuse matching fragments.
+* Show estimated guest upload traffic and keep sharing active when a Cloudflare connection drops but another remains registered.
+* [Setup and compatibility](docs/SETUP.md#playback-and-quality-options) · [Verification](docs/PREPARATION.md)
+
 ## [FILM2GETHER 2.2.0](https://github.com/nousername451445/film2gether/releases/tag/v2.2.0)
 
 * Cinelink is now FILM2GETHER. The Windows installer upgrades the previous per-user installation. Exit the old tray app before running Setup.

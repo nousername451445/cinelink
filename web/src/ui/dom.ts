@@ -74,11 +74,33 @@ export type Session = {
   joined: boolean;
   passphrase: boolean;
   stage: string;
+  delivery?: {
+    playable: boolean;
+    complete: boolean;
+    preparedUntil: number;
+    speed: number;
+    holding: boolean;
+    trial: boolean;
+    priority: boolean;
+    window: { ID: number; Start: number; End: number; Done: boolean };
+    pending: number;
+    ownerStarts: boolean;
+  };
   progress: { Percent: number; ETA: number; Stage: string };
   generation: number;
   movie?: Movie;
   ice?: RTCIceServer[];
   error?: string;
+  traffic?: { original: number; mbps: number; bytes: number };
+  storage?: {
+    location: string;
+    keep: boolean;
+    active: boolean;
+    estimate: number;
+    quota: number;
+    bookmark: number;
+    note: string;
+  };
   encoder?: string;
   roots?: string[];
   canPickMovie?: boolean;

@@ -17,6 +17,8 @@ import (
 const Formats = "matroska,webm,mov,mp4,m4a,3gp,3g2,mj2,avi,mpegts,mpeg"
 
 type Track struct {
+	Transfer                string `json:"color_transfer"`
+	Primaries               string `json:"color_primaries"`
 	Index                   int
 	Codec                   string `json:"codec_name"`
 	Type                    string `json:"codec_type"`

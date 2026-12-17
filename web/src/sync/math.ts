@@ -1,4 +1,7 @@
 export interface State {
+  window?: number;
+  offset?: number;
+  preparing?: boolean;
   status: "playing" | "waiting" | "paused";
   mediaTime: number;
   serverTime: number;

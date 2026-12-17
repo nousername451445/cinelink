@@ -101,3 +101,23 @@ Use **Exit FILM2GETHER** in the Windows tray or press Ctrl+C in the host termina
 ## Changing links
 
 If the tunnel restarts, copy and resend the latest invite. Refreshing the browser alone does not normally change the address. If the same current invite opens on Wi-Fi but fails on mobile data, keep the room running and check the exact browser error. DNS failures occur before the phone connects to FILM2GETHER. A carrier or resolver may be unable to reach the temporary domain.
+
+## Return to a movie
+
+These options and early playback are available in source builds after 2.2.0.
+
+Choose the movie from the host panel and enable **Keep or reuse a prepared copy** before starting. Select the same file and option again to validate and reuse it. The command-line auto-start and unchecked option use temporary storage. On a shared computer others using your OS account may see retained media. The host panel shows the per-user location and estimated space. The 20 GiB store removes older inactive entries first. Only one retained screening can use the store at once.
+
+After validation use Resume or Start over. The room stays paused until the host presses Play. Everyone can control playback after that. Invite guests with a fresh link. Clear progress removes the bookmark independently. Delete prepared copy ends sharing and removes only generated files. A surviving bookmark requires preparation again if the copy was deleted or evicted. A change to tracks, subtitles or source can invalidate reuse.
+
+## Playback and quality options
+
+In builds after 2.2.0, choose a movie in the host panel. Leave early playback off to prepare the full movie before watching. All preparation runs on the host.
+
+* **Start early** is an experimental choice for copy-compatible H.264 movies at least 30 seconds long. It checks after two minutes of movie content or half a short clip, whichever comes first. Slow preparation can require a longer wait. This is a content threshold, not an estimate of elapsed time. The lighter part of the timeline shows prepared media. By default you can seek inside that range. Native HLS viewers should join before preparation or after completion.
+* **Allow jumps ahead** appears after **Start early** for compatible movies at least 48 seconds long. Launch the app without a movie argument, choose the file in the host panel and select both options before preparing. Selecting a file from the command line starts full preparation automatically.
+* Drag to the time you want and release. Everyone waits while a second local FFmpeg process prepares that section. Press the pause button to cancel, or choose another time. The latest accepted jump wins. Viewers keep their language choices. After a successful jump, a playing room resumes together and a paused room stays paused.
+* Allow extra CPU and free disk space for a temporary copy of the remaining movie. The app checks space conservatively. Only the main copy can be saved for tomorrow. If the temporary job cannot safely start, try a point in the prepared range or let the main copy finish. A main preparation error may require retrying with Start early turned off.
+* Guests watch at the prepared resolution. Each guest consumes host upload and possibly metered mobile data. The estimate excludes call traffic, retries and protocol overhead.
+
+While keeping a copy, **Keep finishing locally** ends sharing and leaves the job running. Close the tab if desired, but leave the program and laptop running. **Save and stop** ends sharing and stops preparation. Exit the tray app separately. On another day select the same source and options. Only fully validated copies skip FFmpeg. Incomplete progressive jobs can reuse identical split segments on supported disks but still read and process the source from the start.

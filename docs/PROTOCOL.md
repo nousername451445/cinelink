@@ -7,7 +7,7 @@ HTTP and WebSocket messages use UTF-8 JSON. Each WebSocket frame is a text messa
 1. Load the SPA at the guest origin. It reads the fragment key into memory and removes it from the address bar. **GET /api/session** provides role, join status, preparation stage, generation and progress. Authenticated clients additionally receive movie metadata and ICE configuration.
 2. A click submits **POST /api/join** with JSON `{"name":"Sam","token":"…","passphrase":""}`. A valid session cookie permits a returning guest to rejoin. The name is limited to 48 Unicode characters. A bad key or phrase returns 403, a full room returns 409, and repeated failures return 429. Host joins use the separate admin origin.
 3. A successful join returns a numeric `join` generation. Open **/ws?join=N** at the same origin with the cookie and reuse the same number for retries. Each explicit join advances the generation for that seat. It carries no authorization. Sockets with an obsolete generation close with code 4001 and the tab returns to the join screen without retrying. The server validates the external origin before upgrading. Reconnecting in the same seat replaces its previous socket. The server sends hello with chat history, presence with connected role/name pairs, and authoritative state.
-4. A ready session serves **/hls/{generation}/master.m3u8**. The generation changes on movie selection. The `media` event tells clients to refresh session metadata.
+4. A ready session serves **/hls/{generation}/master.m3u8**. The generation changes on movie selection and is randomized for each preparation attempt. The `media` event tells clients to refresh session metadata.
 
 ## Timeline
 
@@ -50,3 +50,17 @@ Chat sends `{"v":1,"type":"chat","text":"Ready?"}`. The broadcast contains a `me
 Authenticated **POST /api/participants** accepts `action` and `target` (seat ID). The owner can promote, demote or remove a guest. A co-host may only remove an ordinary guest. Removal changes the invite and leaves other sessions intact. The room does not record signal or call media. Audio language, subtitles, device controls and volume stay local.
 
 Clients must bound requests. The server accepts frames up to 64 KiB, limits signaling payloads to 60 KiB and disconnects a socket exceeding its message budget. An unsupported protocol version closes the socket. Unknown v1 message types are ignored.
+
+## Incremental delivery (opt in)
+
+The host POSTs /api/prepare with boolean transcode, keep, progressive and priority choices. GET /api/session separates stage (job status) from delivery.playable, complete, preparedUntil in seconds, trial, speed (conservative media seconds per second) and holding. Use movie.Duration for the timeline. Progress never increments the room version. When delivery.ownerStarts is true guests wait for the owner. A saved bookmark blocks transport until the owner chooses Resume, Start over or Clear progress. The first Play after that decision must come from the owner. The host-only storage object describes the estimate, quota, location, reuse status and bookmark. POST /api/storage accepts the current generation and an action of resume, restart, clear, finish, save or delete. Cached artifacts contain no room credentials.
+
+A media event triggers refresh. Keep the player mounted while the generation and window are unchanged. With priority disabled, an unprepared seek is declined with {"v":1,"type":"unavailable","preparedUntil":42} to the sender. Stay at least six seconds inside the available range. With seven seconds left the room enters waiting. Recovery requires twelve seconds plus any predicted production deficit, then a new versioned readiness barrier. A client reporting native=true on join before preparation selects completed playback for the room. Mid-job native joins must retry after completion.
+
+With priority enabled, an out-of-range seek sets state.preparing and blocks release. The latest request supersedes older requests. Only closed, validated segments covering 15 seconds beyond the target (or the entire remaining film) can open the new window. The worker has 60 seconds to publish its first usable section after setup. Failure pauses the room and reports unavailable. The primary job continues.
+
+The session exposes delivery.priority, pending (absolute seconds, zero when idle), and window (ID, Start, End, Done). The primary prefix remains preparedUntil. Optional state.window and state.offset default to zero. Use /hls/{generation}-{window}/ for positive window IDs. Player time equals absolute room time minus offset. Seek commands and bookmarks always use absolute seconds. A change of window requires reloading media and acknowledging a fresh state version. Returning to the main copy retires the temporary URLs.
+
+Only committed names for this generation can be fetched. Playlist responses use no-store. The experimental EVENT path retains full history and appends ENDLIST only on successful producer exit. See [FFmpeg HLS](https://ffmpeg.org/ffmpeg-formats.html#hls-2) and [RFC 8216](https://www.rfc-editor.org/rfc/rfc8216#section-6.2.1).
+
+The host traffic object estimates aggregate Mbps from recent guest video requests and counts guest HLS file payload bytes. The preparation API rejects unknown fields, including the shelved saver flag.

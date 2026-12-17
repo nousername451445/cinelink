@@ -37,6 +37,9 @@ func publish(ctx context.Context, dir string, m probe.Movie) error {
 		return e
 	}
 	source := strings.Split(strings.TrimSpace(string(b)), "\n")
+	// VOD remains the compatibility path when the container duration also
+	// includes a longer audio or subtitle track. Keep the muxer's value if unsure.
+	_ = reconcileTail(ctx, dir, source, m.Duration)
 	lists := map[string]*strings.Builder{}
 	for _, name := range ids {
 		lists[name] = new(strings.Builder)
@@ -95,6 +98,18 @@ func publish(ctx context.Context, dir string, m probe.Movie) error {
 			return e
 		}
 	}
+	if e = writeMaster(dir, m, codec, peak); e != nil {
+		return e
+	}
+	for _, f := range []string{"source.m3u8", "init.mp4"} {
+		if e = os.Remove(filepath.Join(dir, f)); e != nil {
+			return e
+		}
+	}
+	return nil
+}
+func writeMaster(dir string, m probe.Movie, codec string, peak float64) error {
+	var e error
 	var master strings.Builder
 	master.WriteString("#EXTM3U\n#EXT-X-VERSION:7\n")
 	attrs := ""
@@ -122,10 +137,5 @@ func publish(ctx context.Context, dir string, m probe.Movie) error {
 		attrs += ",SUBTITLES=\"subs\""
 	}
 	fmt.Fprintf(&master, "#EXT-X-STREAM-INF:BANDWIDTH=%d,CODECS=\"%s\",RESOLUTION=%dx%d%s\nvideo.m3u8\n", int64(peak*1.05), codec, m.Video.Width, m.Video.Height, attrs)
-	for _, f := range []string{"source.m3u8", "init.mp4"} {
-		if e = os.Remove(filepath.Join(dir, f)); e != nil {
-			return e
-		}
-	}
 	return os.WriteFile(filepath.Join(dir, "master.m3u8"), []byte(master.String()), 0600)
 }

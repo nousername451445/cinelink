@@ -397,7 +397,9 @@ button[data-state="on"] use + use {
   background: linear-gradient(
       90deg,
       var(--accent) var(--played),
-      #ffffff55 var(--played)
+      #ffffff55 var(--played),
+      #ffffff55 var(--available, 100%),
+      #ffffff18 var(--available, 100%)
     )
     center/100% var(--thick) no-repeat;
 }

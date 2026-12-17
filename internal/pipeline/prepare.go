@@ -6,6 +6,7 @@ import (
 	"errors"
 	"film2gether/internal/probe"
 	"film2gether/internal/proc"
+	"film2gether/internal/retained"
 	"fmt"
 	"io"
 	"math"
@@ -60,15 +61,30 @@ func Encoder(ctx context.Context) (string, error) {
 	}
 	return "", errors.New("no working H.264 encoder in this FFmpeg build")
 }
+func Estimate(m probe.Movie) uint64 {
+	video := float64(m.Size)
+	if !m.CopyVideo {
+		video = m.Duration * 9000000 / 8
+	}
+	// Reserve space for staging and publication, including a long final GOP.
+	return uint64(math.Ceil(2.2*(video+m.Duration*float64(len(m.Audio))*192000/8))) + 64<<20
+}
 func Prepare(ctx context.Context, m probe.Movie, dir, encoder string, update func(Progress)) error {
+	return Run(ctx, m, dir, encoder, update, Options{})
+}
+
+type Options struct {
+	start   float64 // Input keyframe for an isolated, timestamp-verified seek.
+	Publish func(Snapshot)
+	Replay  *retained.Entry
+	Pace    float64 // Optional input rate for reproducible integration tests.
+}
+
+func Run(ctx context.Context, m probe.Movie, dir, encoder string, update func(Progress), opt Options) error {
 	if !m.CopyVideo && encoder == "" {
 		return errors.New("confirm video conversion first")
 	}
-	videoBytes := float64(m.Size)
-	if !m.CopyVideo {
-		videoBytes = m.Duration * 9000000 / 8
-	}
-	estimate := uint64(math.Ceil((videoBytes + m.Duration*float64(len(m.Audio))*192000/8) * 1.1))
+	estimate := Estimate(m)
 	free, e := proc.Free(dir)
 	if e != nil {
 		return e
@@ -77,7 +93,17 @@ func Prepare(ctx context.Context, m probe.Movie, dir, encoder string, update fun
 		return fmt.Errorf("%w: need %.2f GB, have %.2f GB", proc.ErrSpace, float64(estimate)/1e9, float64(free)/1e9)
 	}
 	args := append([]string{"-nostdin", "-hide_banner", "-v", "error", "-y", "-progress", "pipe:1", "-nostats"}, device(encoder)...)
+	if opt.Publish != nil && (!m.CopyVideo || m.Duration < 30) {
+		opt.Publish = nil
+	}
+	if opt.start > 0 {
+		args = append(args, "-ss", strconv.FormatFloat(opt.start+0.25, 'f', 6, 64), "-noaccurate_seek")
+	}
+	if opt.Pace > 0 {
+		args = append(args, "-readrate", strconv.FormatFloat(opt.Pace, 'f', -1, 64))
+	}
 	args = append(args, "-protocol_whitelist", "file", "-format_whitelist", probe.Formats, "-i", m.Path)
+	base := len(args)
 	inputs := map[int]int{}
 	next := 1
 	for i, t := range m.Subtitles {
@@ -88,6 +114,7 @@ func Prepare(ctx context.Context, m probe.Movie, dir, encoder string, update fun
 			next++
 		}
 	}
+	inputsEnd := len(args)
 	args = append(args, "-map", fmt.Sprintf("0:%d", m.Video.Index))
 	if m.CopyVideo {
 		args = append(args, "-c:v", "copy")
@@ -103,7 +130,13 @@ func Prepare(ctx context.Context, m probe.Movie, dir, encoder string, update fun
 			args = append(args, "-c"+spec, "aac", "-profile"+spec, "aac_low", "-b"+spec, "160k", "-ac"+spec, "2", "-ar"+spec, "48000")
 		}
 	}
-	args = append(args, "-f", "hls", "-hls_time", "6", "-hls_playlist_type", "vod", "-hls_segment_type", "fmp4", "-hls_segment_options", "movflags=+separate_moof+default_base_moof", "-hls_segment_filename", "source%d.m4s", "source.m3u8")
+	kind := "vod"
+	if opt.Publish != nil {
+		kind = "event"
+		args = append(args, "-hls_flags", "temp_file")
+	}
+	args = append(args, "-f", "hls", "-hls_time", "6", "-hls_playlist_type", kind, "-hls_segment_type", "fmp4", "-hls_segment_options", "movflags=+separate_moof+default_base_moof", "-hls_segment_filename", "source%d.m4s", "source.m3u8")
+	mediaEnd := len(args)
 	for i, t := range m.Subtitles {
 		if !t.Supported {
 			continue
@@ -113,6 +146,17 @@ func Prepare(ctx context.Context, m probe.Movie, dir, encoder string, update fun
 			sel = fmt.Sprintf("%d:0", n)
 		}
 		args = append(args, "-map", sel, "-c:s", "webvtt", fmt.Sprintf("sub%d.vtt", i))
+	}
+	if opt.Publish != nil {
+		if len(args) > mediaEnd && opt.start == 0 {
+			subs := append([]string{}, args[:inputsEnd]...)
+			subs = append(subs, args[mediaEnd:]...)
+			update(Progress{Stage: "Extracting captions"})
+			if err := proc.Run(ctx, dir, "ffmpeg", subs, true, nil, nil); err != nil {
+				return errors.New("caption extraction failed, retry full preparation")
+			}
+		}
+		args = append(args[:base], args[inputsEnd:mediaEnd]...)
 	}
 	reader, writer := io.Pipe()
 	done := make(chan struct{})
@@ -135,12 +179,20 @@ func Prepare(ctx context.Context, m probe.Movie, dir, encoder string, update fun
 		}
 	}()
 	var diagnostic = proc.Limit{Max: 4096}
-	e = proc.Run(ctx, dir, "ffmpeg", args, true, writer, &diagnostic)
+	run := func(c context.Context) error { return proc.Run(c, dir, "ffmpeg", args, true, writer, &diagnostic) }
+	if opt.Publish != nil {
+		e = grow(ctx, dir, m, opt, run)
+	} else {
+		e = run(ctx)
+	}
 	writer.Close()
 	<-done
 	reader.Close()
 	if e != nil {
 		return fmt.Errorf("FFmpeg: %w: %s", e, strings.TrimSpace(string(diagnostic.Data)))
+	}
+	if opt.Publish != nil {
+		return nil
 	}
 	update(Progress{99, 0, "Writing playlists"})
 	return publish(ctx, dir, m)

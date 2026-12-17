@@ -12,12 +12,13 @@ import {
   type Session,
 } from "./ui/dom";
 import { library } from "./ui/library";
-import { Player } from "./player/player";
+import { Player, nativePlayback } from "./player/player";
 import { Sync, type Wire } from "./sync/client";
 import { people } from "./ui/people";
 import { Call, type Members } from "./call/call";
 import { Chat, type Message } from "./chat/chat";
 
+const movieTime = () => movie.currentTime + Number(movie.dataset.offset ?? 0);
 let me = "";
 let moved = false;
 let cohost = false;
@@ -41,6 +42,7 @@ const screenBox = el("screen"),
   panel = el<HTMLDetailsElement>("host-panel");
 const ui = controls();
 let lastReady: boolean | undefined;
+let lastStage = "";
 let selectedGeneration = -1;
 function iconState(id: string, on: boolean, label: string) {
   const b = button(id);
@@ -121,20 +123,33 @@ function onWire(m: Wire) {
     call?.sync("", {});
     el("people").hidden = true;
   }
+  if (m.type === "unavailable")
+    notice(
+      "This section is unavailable. Choose a prepared point or wait for the main copy.",
+    );
   if (m.type === "media") void refresh();
   if (m.type === "state") {
+    if ((sync?.state?.window ?? 0) !== Number(movie.dataset.window ?? 0))
+      void refresh();
     const waiting = sync?.state?.status === "waiting";
     const playing = sync?.state?.status === "playing";
+    const jumping = sync?.state?.preparing ? sync.state : null;
     for (const id of ["play", "center-play"])
-      iconState(id, playing, playing ? "Pause movie" : "Play movie");
+      iconState(
+        id,
+        playing || !!jumping,
+        jumping ? "Cancel jump" : playing ? "Pause movie" : "Play movie",
+      );
     connection(
-      waiting
-        ? "Waiting for everyone to buffer…"
-        : partner
-          ? partner + " connected"
-          : disconnected
-            ? "Partner disconnected"
-            : "Waiting for partner",
+      jumping
+        ? "Preparing " + time(jumping.mediaTime) + " · Pause to cancel"
+        : waiting
+          ? "Waiting for everyone to buffer…"
+          : partner
+            ? partner + " connected"
+            : disconnected
+              ? "Partner disconnected"
+              : "Waiting for partner",
     );
   }
 }
@@ -153,7 +168,7 @@ function render() {
   const s = session,
     host = s.role === "host",
     m = s.movie,
-    ready = s.stage === "ready",
+    ready = s.delivery?.playable ?? s.stage === "ready",
     prep = s.stage === "preparing";
   el("role").textContent = host ? "Owner" : cohost ? "Co-host" : "Guest";
   el("entry-title").textContent = host
@@ -169,20 +184,29 @@ function render() {
     : host
       ? "Choose a movie and invite up to four people."
       : "Enter your name to watch together.";
+  const storage = s.storage;
+  el("returning").hidden = !(host && signed && ready && storage?.bookmark);
+  if (storage?.bookmark)
+    button("resume").textContent = "Resume from " + time(storage.bookmark);
   panel.hidden = !host || !signed;
   el("quick-share").hidden = !signed || !host || !ready;
   const first = button("start-movie");
   first.hidden = !host || !signed || ready || prep || s.stage === "inspecting";
   first.textContent =
     m?.Name && m.CopyVideo
-      ? "Start preparation"
+      ? "Review options"
       : m?.Name
         ? "Review movie"
         : "Choose movie";
-  if (ready !== lastReady) {
-    panel.open = !ready && !!m?.Name;
+  if (
+    ready !== lastReady ||
+    (s.stage === "selected" &&
+      (lastStage !== "selected" || selectedGeneration !== s.generation))
+  ) {
+    panel.open = !!m?.Name && (!ready || !!storage?.keep);
     lastReady = ready;
   }
+  lastStage = s.stage;
   el("roster").hidden = !signed;
   button("gear").disabled = !signed;
   if (!signed && (pseudo() || document.fullscreenElement))
@@ -217,7 +241,9 @@ function render() {
     ? "Host is preparing the movie: " +
       s.progress.Percent +
       "%" +
-      (s.progress.ETA > 0 ? " · " + time(s.progress.ETA) + " remaining" : "")
+      (s.progress.ETA > 0
+        ? " · " + time(s.progress.ETA) + " until full preparation"
+        : "")
     : ready
       ? "Enter the room to watch together."
       : host
@@ -229,8 +255,45 @@ function render() {
   progress.hidden = !prep;
   progress.value = s.progress.Percent;
   if (s.error) notice(s.error);
+  const waitOwner = !host && !!s.delivery?.ownerStarts;
+  const canControl = signed && ready && !waitOwner && !storage?.bookmark;
   for (const id of transport)
-    (el(id) as HTMLButtonElement).disabled = !signed || !ready;
+    (el(id) as HTMLButtonElement).disabled = !canControl;
+  const d = s.delivery;
+  el("job").hidden = !signed || (!prep && !waitOwner);
+  el("job").textContent = waitOwner
+    ? "Waiting for the host to start the screening."
+    : d?.pending
+      ? "Preparing the jump to " + time(d.pending) + "…"
+      : d?.window?.ID
+        ? "Playing a separate section · " +
+          time(d.window.Start) +
+          " to " +
+          time(d.window.End) +
+          " prepared · Main copy " +
+          s.progress.Percent +
+          "%"
+        : d?.holding
+          ? "Preparing more video…"
+          : d?.trial
+            ? "Prepared " +
+              time(d.preparedUntil) +
+              " of " +
+              time(m?.Duration || 0) +
+              " · " +
+              d.speed.toFixed(2) +
+              "× · " +
+              s.progress.Percent +
+              "%"
+            : s.progress.Stage;
+  input("seek").style.setProperty(
+    "--available",
+    (d && !d.complete ? (100 * d.preparedUntil) / (m?.Duration || 1) : 100) +
+      "%",
+  );
+  button("forward").disabled =
+    !canControl ||
+    !!(d && !d.priority && !d.complete && movieTime() + 16 > d.preparedUntil);
   input("seek").max = String(m?.Duration || 1);
   el("duration").textContent = time(m?.Duration || 0);
   el("specs").textContent = m?.Name
@@ -245,6 +308,41 @@ function render() {
     if (s.generation !== selectedGeneration) {
       selectedGeneration = s.generation;
       input("consent").checked = false;
+      input("keep-copy").checked = false;
+      input("trial").checked = false;
+      input("priority").checked = false;
+    }
+    if (storage) {
+      el("trial-label").hidden =
+        nativePlayback() || !m?.CopyVideo || m.Duration < 30;
+      el("priority-label").hidden =
+        el("trial-label").hidden ||
+        !input("trial").checked ||
+        (m?.Duration ?? 0) < 48;
+      el("delivery").hidden = ready || prep;
+      const t = s.traffic;
+      el("traffic").textContent =
+        ready && t
+          ? t.original +
+            " guests requested video in the last minute. Estimated " +
+            t.mbps.toFixed(2) +
+            " Mbps combined. " +
+            (t.bytes / 1e6).toFixed(1) +
+            " MB sent. Calls and overhead extra."
+          : "";
+
+      el("storage-cost").textContent =
+        "Allow " +
+        (storage.estimate / 1e9).toFixed(2) +
+        " GB including staging. Temporary by default. Saved copies remain after exit in " +
+        storage.location +
+        " (limit " +
+        storage.quota / 2 ** 30 +
+        " GiB, oldest inactive copies removed first).";
+      el("saved-note").textContent = storage.note;
+      el("finish-copy").hidden = !prep;
+      el("save-copy").hidden = !prep;
+      el("retained-actions").hidden = !storage.active;
     }
     roots(s.roots || [], !!s.canPickMovie);
     const invite = s.invite || "",
@@ -325,9 +423,24 @@ function render() {
       button("prepare-btn").hidden = ready || prep;
     }
   }
-  if (signed && ready && m && loaded !== s.generation) {
+  const windowID = sync?.state?.window ?? 0;
+  if (
+    signed &&
+    ready &&
+    m &&
+    (loaded !== s.generation ||
+      (sync?.state && Number(movie.dataset.window ?? 0) !== windowID))
+  ) {
     loaded = s.generation;
-    player.load(m, loaded);
+    const offset = sync?.state?.offset ?? 0;
+    player.load(
+      m,
+      loaded,
+      prep,
+      Math.max(0, (sync?.state?.mediaTime ?? 0) - offset),
+      windowID,
+      offset,
+    );
   }
   if (!ready && loaded !== -1) {
     loaded = -1;
@@ -377,6 +490,7 @@ el("join").onsubmit = async (e) => {
   try {
     const response = await post("join", {
       name: input("name").value,
+      native: nativePlayback(),
       token,
       passphrase: input("pass").value,
     });
@@ -395,10 +509,8 @@ el("join").onsubmit = async (e) => {
   }
 };
 action("start-movie", async () => {
-  if (!session.movie?.CopyVideo && (document.fullscreenElement || pseudo()))
-    await full();
+  if (document.fullscreenElement || pseudo()) await full();
   if (!session.movie?.Name) button("browse").click();
-  else if (session.movie.CopyVideo) button("prepare-btn").click();
   else {
     panel.open = true;
     panel.scrollIntoView({ block: "nearest" });
@@ -408,10 +520,54 @@ action("quick-share", () => {
   panel.open = true;
   button("share-btn").click();
 });
+input("trial").onchange = () => {
+  if (!input("trial").checked) input("priority").checked = false;
+  render();
+};
 action("prepare-btn", async () => {
-  await post("prepare", { transcode: input("consent").checked });
+  await post("prepare", {
+    keep: input("keep-copy").checked,
+    progressive: input("trial").checked,
+    priority:
+      input("trial").checked &&
+      input("priority").checked &&
+      !el("priority-label").hidden,
+    transcode: input("consent").checked,
+  });
   await refresh();
 });
+for (const [id, op] of [
+  ["resume", "resume"],
+  ["restart", "restart"],
+  ["delete-copy", "delete"],
+  ["save-copy", "save"],
+  ["finish-copy", "finish"],
+  ["clear-position", "clear"],
+]) {
+  action(id, async () => {
+    if (
+      op === "delete" &&
+      !confirm(
+        "End sharing and delete only the prepared files? Your original and bookmark will remain.",
+      )
+    )
+      return;
+    if (
+      op === "save" &&
+      !confirm(
+        "End the room and stop preparation? Unfinished encodes will restart from the beginning.",
+      )
+    )
+      return;
+    if (
+      op === "finish" &&
+      !confirm("End sharing now and keep preparing while the app is open?")
+    )
+      return;
+    await post("storage", { action: op, generation: session.generation });
+    await refresh();
+  });
+}
 action("share-btn", async () => {
   if (session.invite) {
     try {
@@ -445,15 +601,44 @@ action("rotate", async () => {
   await post("invite", {});
   await refresh();
 });
-const seek = (pos: number) =>
+const seek = (pos: number) => {
+  const d = session.delivery;
+  if (d && !d.priority && !d.complete && pos > d.preparedUntil - 6) {
+    // A background tab can have a throttled session timer. Check the current
+    // window once before rejecting the release of a scrub.
+    const generation = session.generation;
+    void fetch("/api/session")
+      .then((r) => r.json())
+      .then((latest: Session) => {
+        if (
+          latest.generation !== generation ||
+          session.generation !== generation
+        )
+          return;
+        if (
+          latest.delivery?.complete ||
+          (latest.delivery && pos <= latest.delivery.preparedUntil - 6)
+        ) {
+          sync?.command("seek", pos);
+          void refresh();
+          return;
+        }
+        notice("That part is still preparing.");
+        input("seek").value = String(movieTime());
+        paintSeek();
+      })
+      .catch(() => notice("Unable to check preparation."));
+    return;
+  }
   sync?.command(
     "seek",
     Math.max(0, Math.min(session.movie?.Duration || 0, pos)),
   );
+};
 action("play", () => sync?.toggle());
 action("center-play", () => sync?.toggle());
-action("back", () => seek(movie.currentTime - 10));
-action("forward", () => seek(movie.currentTime + 10));
+action("back", () => seek(movieTime() - 10));
+action("forward", () => seek(movieTime() + 10));
 function paintSeek() {
   const slider = input("seek");
   slider.style.setProperty(
@@ -475,9 +660,9 @@ input("seek").onpointercancel = () => {
 };
 movie.ontimeupdate = () => {
   if (!dragging) {
-    input("seek").value = String(movie.currentTime);
+    input("seek").value = String(movieTime());
     paintSeek();
-    el("elapsed").textContent = time(movie.currentTime);
+    el("elapsed").textContent = time(movieTime());
   }
 };
 movie.onended = () => sync?.command("ended");
@@ -550,7 +735,7 @@ movie.addEventListener(
       e.timeStamp - previous < 330
     ) {
       previous = side = 0;
-      seek(movie.currentTime + zone * 10);
+      seek(movieTime() + zone * 10);
       const hint = el("jump");
       hint.textContent = zone < 0 ? "−10s" : "+10s";
       hint.classList.toggle("left", zone < 0);
@@ -668,10 +853,10 @@ document.onkeydown = (e) => {
       sync?.toggle();
       break;
     case "arrowleft":
-      seek(movie.currentTime - 10);
+      seek(movieTime() - 10);
       break;
     case "arrowright":
-      seek(movie.currentTime + 10);
+      seek(movieTime() + 10);
       break;
     case "f":
       void full().catch((e) => notice(String(e)));
