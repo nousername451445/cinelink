@@ -17,6 +17,21 @@ try {
   await join(guest, remote + "/#t=" + process.env.TRIAL_KEY, "Guest");
   const session = () =>
     host.evaluate(() => fetch("/api/session").then((r) => r.json()));
+  if (!(await host.locator("#trial").isVisible())) {
+    const s = await session();
+    console.log(
+      "Trial controls",
+      s.stage,
+      s.movie?.Duration,
+      s.movie?.CopyVideo,
+      await host.evaluate(() =>
+        ["host-panel", "delivery", "trial-label", "prepare"].map((id) => {
+          const el = document.getElementById(id);
+          return [id, el.hidden, el.open];
+        }),
+      ),
+    );
+  }
   await host.locator("#trial").check();
   await host.locator("#prepare-btn").click();
   const wait = (p, f, timeout = 25000) =>

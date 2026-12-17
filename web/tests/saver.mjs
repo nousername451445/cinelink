@@ -36,9 +36,33 @@ try {
   await guest.locator("#subs").selectOption("0");
   await guest.locator("#settings-close").click();
   await host.locator("#play").evaluate((b) => b.click());
-  await guest.waitForFunction(
-    () => document.querySelector("#movie").currentTime > 1,
-  );
+  try {
+    await guest.waitForFunction(
+      () => document.querySelector("#movie").currentTime > 1,
+    );
+  } catch (err) {
+    for (const p of [host, guest])
+      console.log(
+        await p.evaluate(() => {
+          const m = document.querySelector("#movie");
+          return {
+            time: m.currentTime,
+            duration: m.duration,
+            paused: m.paused,
+            ready: m.readyState,
+            seeking: m.seeking,
+            buffered: Array.from({ length: m.buffered.length }, (_, i) => [
+              m.buffered.start(i),
+              m.buffered.end(i),
+            ]),
+            status: document.querySelector("#connection").textContent,
+            notice: document.querySelector("#notice").textContent,
+            disabled: document.querySelector("#play").disabled,
+          };
+        }),
+      );
+    throw err;
+  }
   for (const target of [12, 4]) {
     await host.locator("#seek").evaluate((s, t) => {
       s.value = String(t);
