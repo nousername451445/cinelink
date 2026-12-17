@@ -8,6 +8,31 @@
 2. Read [status, measurements and open tests](PROJECT_STATUS.md) and [decisions and alternatives](DECISIONS.md). The experimental 720p code remains on `feature/preparation-and-resume` at `1a6d994`. The current branch removes that path from the host, guest and API. Avoid merging it back. Never exchange credentials, personal movies, browser sessions or invitation links.
 3. Test with generated fixtures. Run the app **without** a positional movie argument, select a movie through the host panel, choose **Start early** and optionally **Keep or reuse a prepared copy**. The CLI auto-start remains temporary full VOD. Use `--tunnel none` for local-only work. Leave early playback off for the fallback.
 
+## Implementation and architectural decisions
+
+The reviewed source is [920d5ff](https://github.com/nousername451445/film2gether/commit/920d5ff4522b1122e412b15aa231fa749ca5b0a4). The host selects the only source file. Up to four guests use the browser. The server owns the shared clock, commands and readiness barrier. Audio and caption choices stay local. Chat, calls, moderation and reconnects continue to use the existing room.
+
+* **Original playback.** A single preparation job copies compatible H.264 video and produces independent audio and caption tracks. Incompatible video still needs explicit conversion consent. Full VOD remains the default and rollback path. Avoiding extra resolution encodes leaves more CPU and disk bandwidth for playback and calls.
+* **Progressive playback.** The opt-in path publishes contiguous HLS EVENT snapshots only after every required track is readable. FFmpeg progress alone cannot establish this. The room can open after the lesser of 120 media seconds and half the film, subject to a positive conservative rate and sufficient lead from the intended position. Lead must cover 12 seconds plus any predicted shortfall at that rate. With seven seconds left, the room waits and resumes through a new readiness barrier. Each browser still needs its own buffer.
+* **Storage and resume.** Temporary storage is the default. Opt-in reuse verifies the input, sidecars, preparation profile and output hashes. Saving the last confirmed room time separately protects it from rejected or unfinished seeks. The host chooses whether to resume paused or start over. Room secrets, chat and calls stay out of the saved package.
+* **Connectivity.** Only the guest listener is tunneled. The supervisor tracks registered Cloudflare connections so one reported disconnect does not withdraw a surviving route. After complete loss it gives the process time to recover before replacement. Manual Stop sharing revokes guest access. Direct MP4 and WebRTC movie delivery remain research options because source exposure, track selection, authorization and HTTP fallback need independent validation.
+
+## Test results for the reviewer
+
+| Check | Evidence and scope |
+| --- | --- |
+| [GitHub Actions on 920d5ff](https://github.com/nousername451445/film2gether/actions/runs/50058004338) | Both jobs passed, including Linux race detection, browser tests, dependency audit, Windows packaging and installer checks, and cross-platform snapshots. GitHub warned that several actions targeting Node 20 ran on Node 24. |
+| Local Windows checks | Go vet, uncached Go suite, frontend build, type and formatting checks and six Vitest tests passed. Assets excluding HLS.js totaled 36,071 bytes gzipped. Tunnel recovery coverage used simulated log lines. |
+| Early playback with two Edge contexts | A 420-second 320×180 H.264 fixture with two audio tracks and captions was paced at 5.5×. Both players had passed one second after 47.634 seconds from Prepare, with 126 seconds published. This excludes the initial probe and includes the automated Play click. Pause, seek, rejoin, completion without remount, final-second playback and access checks passed. |
+| Saved screening | The Edge test reopened a verified copy paused at 13 seconds and played past 14. An earlier 21-second fixture reopened in 76 ms after probing. Large-file validation time remains unmeasured. |
+
+## Known issues and limits
+
+* A seek beyond the published range is declined. Retrying full VOD may be necessary for long keyframe gaps or missing audio coverage. Native HLS viewers joining during an active trial must wait until completion.
+* Interrupted preparation still restarts FFmpeg from zero. Verified matching hard links can avoid splitting some fragments again. No encoder checkpoint is restored.
+* A Quick Tunnel may register successfully while a guest's carrier cannot resolve its name. A changed hostname requires a new link and cannot inherit the previous browser cookie. The reported black camera on mobile data has no confirmed cause.
+* One mixed-quality startup timed out before a successful repeat on the shelved 720p branch. That path is absent here. A full-length 3.7 GB screening, physical Arm execution, Safari, mobile network changes and power-loss recovery remain unverified on this revision.
+
 ## Code map and review risks
 
 | Files | What to inspect |
